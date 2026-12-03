@@ -4,6 +4,8 @@
 // image / hint / description / keywords / related は未入力。学芸員資料・確認をもとに埋める。
 // リストのメモ欄（内部メモ・AI生成の説明を含む）は取り込んでいない。
 
+import { facetsOf } from "./facets"
+
 export type SectionId = "east" | "story" | "animal" | "prayer" | "calendar" | "life"
 
 // セクション色：作品を分類するための色（UIの操作色＝黒、お気に入り＝朱 とは役割を分ける）
@@ -117,25 +119,38 @@ export const imageCandidates = (w: Work) =>
 export const workById = (id: string) => works.find((w) => w.id === id.toUpperCase())
 export const sectionOf = (w: Work) => sections.find((s) => s.id === w.section)!
 
-// 関連作品：related のID → キーワード一致 → 同じセクション の順で最大3点
-export function relatedWorks(work: Work) {
-  const picked: { work: Work; common: string[]; sameSection: boolean }[] = []
-  const add = (w: Work | undefined) => {
-    if (!w || w.id === work.id || picked.some((p) => p.work.id === w.id)) return
-    picked.push({
-      work: w,
-      common: w.keywords.filter((k) => work.keywords.includes(k)),
-      sameSection: w.section === work.section,
+// 関連作品：作品の本質的な共通点（作者・主題・技法・コレクション）で選ぶ。
+// 学芸員が related に入れた作品を最優先し、共通点の強い順に最大3点。セクションをまたぐつながりを少し優先する。
+// 共通点が足りないときは、同じセクションで番号の近い作品で補う。
+const WEIGHT: Record<string, number> = { a: 3, s: 2, f: 1.5, c: 1 }
+export function relatedWorks(work: Work, limit = 3) {
+  const mine = facetsOf(work)
+  const picked: { work: Work; reason: string | null }[] = []
+  const has = (w: Work) => w.id === work.id || picked.some((p) => p.work.id === w.id)
+  work.related.forEach((id) => {
+    const w = workById(id)
+    if (w && !has(w)) picked.push({ work: w, reason: null })
+  })
+  const scored = works
+    .filter((w) => !has(w) && w.onPlan)
+    .map((w) => {
+      const shared = facetsOf(w).filter((f) => mine.some((m) => m.key === f.key))
+      shared.sort((x, y) => WEIGHT[y.key[0]] - WEIGHT[x.key[0]])
+      const score = shared.reduce((n, f) => n + WEIGHT[f.key[0]], 0) + (shared.length && w.section !== work.section ? 0.5 : 0)
+      return { w, score, reason: shared[0]?.label ?? null }
     })
-  }
-  work.related.forEach((id) => add(workById(id)))
-  if (work.keywords.length)
+    .filter((r) => r.score > 0)
+    .sort((a, b) => b.score - a.score || num(a.w) - num(b.w))
+  scored.forEach((r) => picked.length < limit && picked.push({ work: r.w, reason: r.reason }))
+  if (picked.length < limit) {
     works
-      .filter((w) => w.keywords.some((k) => work.keywords.includes(k)))
-      .forEach(add)
-  works.filter((w) => w.section === work.section && w.onPlan).forEach(add)
-  return picked.slice(0, 3)
+      .filter((w) => w.section === work.section && w.onPlan && !has(w))
+      .sort((a, b) => Math.abs(num(a) - num(work)) - Math.abs(num(b) - num(work)))
+      .forEach((w) => picked.length < limit && picked.push({ work: w, reason: null }))
+  }
+  return picked.slice(0, limit)
 }
+const num = (w: Work) => parseInt(w.id.slice(1), 10)
 
 // 画像がない作品の代替アイコン用の短い文字
 export function shortLabel(w: Work) {

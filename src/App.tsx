@@ -462,12 +462,12 @@ export default function App() {
             <section className="related-section">
               <h2>関連する作品</h2>
               <div className="related-grid">
-                {related.map(({ work, common }) => (
+                {related.map(({ work, reason }) => (
                   <button className="related-card" key={work.id} onClick={() => openWork(work.id)}>
                     <span className="related-image">
                       <Artwork work={work} />
                     </span>
-                    {common[0] ? <span className="relation-tag">「{common[0]}」でつながる</span> : <SectionMark work={work} />}
+                    {reason ? <span className="relation-tag">{reason}</span> : <SectionMark work={work} />}
                     <span className="related-title">{work.title}</span>
                   </button>
                 ))}
