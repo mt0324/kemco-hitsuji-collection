@@ -99,7 +99,7 @@ export function Artwork({ work, className = "", style }: { work: Work; className
       src={src}
       alt={work.title}
       className={`artwork ${isPhoto(src) ? "photo" : ""} ${className}`}
-      style={style}
+      style={isPhoto(src) && work.imageFocus ? { ...style, objectPosition: work.imageFocus } : style}
       draggable={false}
       onError={() => {
         missing.add(src)

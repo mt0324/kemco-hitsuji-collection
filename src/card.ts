@@ -135,7 +135,11 @@ export async function renderCard(ids: string[], favorites: string[], date: strin
             ctx.beginPath()
             ctx.arc(cx, cy, r, 0, Math.PI * 2)
             ctx.clip()
-            ctx.drawImage(img, cx - (img.width * s) / 2, cy - (img.height * s) / 2, img.width * s, img.height * s)
+            // imageFocus（例 "50% 15%"）に合わせて切り抜く位置をずらす
+            const [fx, fy] = (w.imageFocus || "50% 50%").split(" ").map((v) => parseFloat(v) / 100)
+            const dw = img.width * s,
+              dh = img.height * s
+            ctx.drawImage(img, cx - r - (dw - r * 2) * fx, cy - r - (dh - r * 2) * fy, dw, dh)
             ctx.restore()
           } else {
             const s = Math.min((box * 0.86) / img.width, (box * 0.86) / img.height)

@@ -56,11 +56,11 @@ function ImageCredit({ work }: { work: Work }) {
   if (!shown) return null
   return (
     <p className="image-credit">
-      画像：{work.owner ? `${work.owner}／` : ""}
+      画像：{work.imageCredit || work.owner}
+      {work.imageLicense && work.imageLicense !== "要確認" ? `（${work.imageLicense}）` : ""}{" "}
       <a href={work.hubUrl} target="_blank" rel="noreferrer">
-        Keio Object Hub
+        出典
       </a>
-      {work.imageLicense ? `（${work.imageLicense}）` : ""}
     </p>
   )
 }
