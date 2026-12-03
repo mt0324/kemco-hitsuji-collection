@@ -1,0 +1,11 @@
+{
+  "name": "kemco-hitsuji-collection",
+  "private": true,
+  "version": "0.2.0",
+  "scripts": {
+    "dev": "esbuild src/main.tsx --bundle --jsx=automatic --format=esm --outdir=assets --servedir=. --serve=5173",
+    "build": "ESBUILD=./node_modules/.bin/esbuild sh build.sh"
+  },
+  "dependencies": { "react": "^19.0.0", "react-dom": "^19.0.0" },
+  "devDependencies": { "esbuild": "^0.25.0", "typescript": "^5.7.0", "@types/react": "^19.0.0", "@types/react-dom": "^19.0.0" }
+}
