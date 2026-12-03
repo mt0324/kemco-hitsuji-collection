@@ -1,4 +1,4 @@
-import { imageOf, sectionOf, sections, shortLabel, workById, type Work } from "./data"
+import { imageCandidates, isPhoto, sectionOf, sections, shortLabel, workById, type Work } from "./data"
 
 const W = 1080,
   H = 1440,
@@ -124,14 +124,27 @@ export async function renderCard(ids: string[], favorites: string[], date: strin
         ctx.lineWidth = 1
       }
       let drawn = false
-      {
+      for (const src of imageCandidates(w)) {
         try {
-          const img = await loadImage(imageOf(w))
-          const s = Math.min((box * 0.86) / img.width, (box * 0.86) / img.height)
-          ctx.drawImage(img, cx - (img.width * s) / 2, cy - (img.height * s) / 2, img.width * s, img.height * s)
+          const img = await loadImage(src)
+          if (isPhoto(src)) {
+            // 写真は円く切り抜く
+            const r = box * 0.45,
+              s = Math.max((r * 2) / img.width, (r * 2) / img.height)
+            ctx.save()
+            ctx.beginPath()
+            ctx.arc(cx, cy, r, 0, Math.PI * 2)
+            ctx.clip()
+            ctx.drawImage(img, cx - (img.width * s) / 2, cy - (img.height * s) / 2, img.width * s, img.height * s)
+            ctx.restore()
+          } else {
+            const s = Math.min((box * 0.86) / img.width, (box * 0.86) / img.height)
+            ctx.drawImage(img, cx - (img.width * s) / 2, cy - (img.height * s) / 2, img.width * s, img.height * s)
+          }
           drawn = true
+          break
         } catch {
-          /* 代替表示へ */
+          /* 次の候補へ */
         }
       }
       if (!drawn) fallback(ctx, w, cx, cy, box * 0.42)

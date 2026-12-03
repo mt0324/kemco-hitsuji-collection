@@ -45,6 +45,26 @@ function cleanUrl() {
   history.replaceState(null, "", url.href)
 }
 
+// Object Hub由来の写真（works/H*.jpg）が表示されているときだけ出典を出す（CC BYの表示義務）
+function ImageCredit({ work }: { work: Work }) {
+  const [shown, setShown] = useState(false)
+  useEffect(() => {
+    const img = new Image()
+    img.onload = () => setShown(true)
+    img.src = `works/${work.id}.jpg`
+  }, [work.id])
+  if (!shown) return null
+  return (
+    <p className="image-credit">
+      画像：{work.owner ? `${work.owner}／` : ""}
+      <a href={work.hubUrl} target="_blank" rel="noreferrer">
+        Keio Object Hub
+      </a>
+      {work.imageLicense ? `（${work.imageLicense}）` : ""}
+    </p>
+  )
+}
+
 export default function App() {
   const shared = useMemo(sharedCollection, [])
   const sharedView = shared.ids.length > 0
@@ -445,6 +465,7 @@ export default function App() {
                 </button>
               )}
               <WorkDescription key={current.id} text={current.description} />
+              {current.hubUrl && <ImageCredit work={current} />}
               {current.hubUrl && (
                 <a className="hub-link" href={current.hubUrl} target="_blank" rel="noreferrer">
                   Keio Object Hubで見る <span aria-hidden="true">↗</span>

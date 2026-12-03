@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from "react"
-import { imageOf, sectionOf, shortLabel, workById, type Work } from "./data"
+import { imageCandidates, isPhoto, sectionOf, shortLabel, workById, type Work } from "./data"
 
 const ICONS: Record<string, ReactNode> = {
   arrow: <path d="M4 12h15m-6-6 6 6-6 6" />,
@@ -77,12 +77,12 @@ export function Icon({ name, size = 20, ...props }: { name: string; size?: numbe
   )
 }
 
-// 作品画像（works/H12.png など）。画像がない・読み込めないときはセクション色の円で代替
+// 作品画像（works/H12.png・works/H12.jpg など）。どれもないときはセクション色の円で代替
 const missing = new Set<string>()
 export function Artwork({ work, className = "", style }: { work: Work; className?: string; style?: CSSProperties }) {
-  const src = imageOf(work)
-  const [failed, setFailed] = useState(missing.has(src))
-  if (failed)
+  const [, rerender] = useState(0)
+  const src = imageCandidates(work).find((c) => !missing.has(c))
+  if (!src)
     return (
       <div
         className={`artwork art-fallback ${className}`}
@@ -95,14 +95,15 @@ export function Artwork({ work, className = "", style }: { work: Work; className
     )
   return (
     <img
+      key={src}
       src={src}
       alt={work.title}
-      className={`artwork ${className}`}
+      className={`artwork ${isPhoto(src) ? "photo" : ""} ${className}`}
       style={style}
       draggable={false}
       onError={() => {
         missing.add(src)
-        setFailed(true)
+        rerender((n) => n + 1)
       }}
     />
   )
@@ -226,7 +227,7 @@ export function EmptyCollection() {
   )
 }
 
-type Body = { x: number; y: number; vx: number; vy: number; angle: number; spin: number; r: number }
+type Body = { x: number; y: number; vx: number; vy: number; angle: number; spin: number; r: number; lx?: number; ly?: number; la?: number; lr?: number }
 
 const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
 
@@ -353,8 +354,21 @@ export function CollectionField({
         const b = bodies.current[id]
         b.x = Math.max(b.r, Math.min(width - b.r, b.x))
         b.y = Math.min(height - b.r, b.y)
+        if (Math.abs(b.vx) < 0.03) b.vx = 0
+        if (Math.abs(b.spin) < 0.0004) b.spin = 0
         const node = nodes.current[id]
-        if (node) {
+        // 静止に近いときは描画を更新しない（細かな震えを止め、電池も節約）
+        const moved =
+          b.lx === undefined ||
+          Math.abs(b.x - b.lx) > 0.4 ||
+          Math.abs(b.y - b.ly!) > 0.4 ||
+          Math.abs(b.angle - b.la!) > 0.004 ||
+          Math.abs(b.r - b.lr!) > 0.3
+        if (node && moved) {
+          b.lx = b.x
+          b.ly = b.y
+          b.la = b.angle
+          b.lr = b.r
           node.style.width = `${b.r * 2}px`
           node.style.height = `${b.r * 2}px`
           node.style.transform = `translate(${b.x - b.r}px, ${b.y - b.r}px) rotate(${b.angle}rad)`

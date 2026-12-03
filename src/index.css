@@ -82,6 +82,10 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--rust); }
 .physics-art { position: absolute; top: 0; left: 0; width: 100px; height: 100px; border-radius: 50%; will-change: transform; display: flex; align-items: center; justify-content: center; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .physics-art .artwork { width: 92%; height: 92%; filter: drop-shadow(2px 4px 2px #303d271c); }
 .physics-art .art-fallback { width: 92%; height: 92%; }
+.physics-art img.photo, .souvenir-art-grid img.photo, .organized-work img.photo, .hint-work img.photo, .related-image img.photo, .scan-grid img.photo, .work-card-image img.photo, .hero-object img.photo { aspect-ratio: 1; width: auto; max-width: 100%; margin: auto; border-radius: 50%; object-fit: cover; }
+.hint-work img.photo { padding: 0; background: none; }
+.image-credit { margin-top: 14px; font-size: 11px; color: #858b7c; line-height: 1.7; }
+.image-credit a { text-decoration: underline; text-underline-offset: .2em; }
 .physics-art::before { content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid transparent; transition: border-color .3s, box-shadow .3s; }
 .physics-art.is-favorite::before { border-color: #c6aa61; box-shadow: 0 0 0 4px #d6bd7140, 0 3px 10px #9b7c3a40; }
 .favorite-spark { position: absolute; right: -2px; top: -2px; background: #c6aa61; border-radius: 50%; padding: 3px; color: #fffaf0; display: none; }

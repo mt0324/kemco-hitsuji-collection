@@ -1,0 +1,24 @@
+name: Object Hubの画像を取得
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tools/fetch_objecthub.sh
+      - .github/workflows/objecthub-images.yml
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y imagemagick file >/dev/null
+      - run: bash tools/fetch_objecthub.sh
+      - name: 取得した画像をコミット
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add works tools/objecthub
+          git diff --cached --quiet || git commit -m "Object Hubから作品画像を取得"
+          git push

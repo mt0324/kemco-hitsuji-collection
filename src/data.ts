@@ -29,7 +29,8 @@ export type Work = {
   size?: string // 寸法（cm）
   owner?: string // 所管
   hubUrl?: string // Keio Object Hubの作品ページ（ある場合のみ）
-  image?: string // 未設定なら、セクション色のタイルで代替表示
+  image?: string // 未設定なら works/作品番号.png / .jpg を探し、なければセクション色の円で代替表示
+  imageLicense?: string // 画像のライセンス表記（例 "CC BY"）
   hint?: string // NFC読み取り直後の問い（学芸員確認済みのもののみ）
   description?: string // 解説キャプション
   keywords: string[]
@@ -106,8 +107,11 @@ export const works: Work[] = [
   { id: "H68", section: "life", title: "Africæ : Accurate tabuia ex officina Nic. Visscher.", artist: "Nicolaes Visscher", date: "アムステルダム 1690", size: "全体46.4×56.0 絵43.0×54.0", owner: "三田5階貴重書室", keywords: [], related: [], onPlan: true, check: { image: "未確認", text: "未確認" } },
 ]
 
-// 画像の場所：data の image があればそれ、なければ works/作品番号.png（例 works/H12.png）
-export const imageOf = (w: Work) => w.image || `works/${w.id}.png`
+// 画像の候補：data の image → works/作品番号.png（切り抜き・イラスト）→ works/作品番号.jpg（Object Hubの写真）
+export const imageCandidates = (w: Work) =>
+  [w.image, `works/${w.id}.png`, `works/${w.id}.jpg`].filter((v): v is string => !!v)
+// .jpg は四角い写真なので、円形アイコンでは円く切り抜いて表示する
+export const isPhoto = (src: string) => /\.jpe?g$/i.test(src)
 
 export const workById = (id: string) => works.find((w) => w.id === id.toUpperCase())
 export const sectionOf = (w: Work) => sections.find((s) => s.id === w.section)!
