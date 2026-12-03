@@ -3,6 +3,7 @@ import { Artwork, Brand, CollectionField, EmptyCollection, Modal, Seal, SectionM
 import { relatedWorks, sections, workById, works, type Work } from "./data"
 import { STORAGE_KEY, clear, load, parseSaved, save, today } from "./storage"
 import { renderCard } from "./card"
+import { hubLinks } from "./hub"
 
 type Page = "landing" | "collection" | "favorites" | "detail" | "summary"
 type Overlay = "about" | "scan" | "end" | "reset" | null
@@ -59,7 +60,7 @@ export default function App() {
   const shared = useMemo(sharedCollection, [])
   const sharedView = shared.ids.length > 0
   const saved = useMemo(() => (sharedView ? null : load()), [sharedView])
-  const nfcParam = useMemo(() => params.get("w"), [])
+  const nfcParam = useMemo(() => params.get("w")?.trim().toUpperCase() || null, [])
 
   const [ids, setIds] = useState<string[]>(sharedView ? shared.ids : saved?.ids || [])
   const [favorites, setFavorites] = useState<string[]>(
@@ -82,6 +83,7 @@ export default function App() {
   const [toast, setToast] = useState("")
   const [saving, setSaving] = useState(false)
   const [shareFallback, setShareFallback] = useState("")
+  const [tagError, setTagError] = useState("")
 
   // 保存（共有URLを見ているときは保存しない）
   useEffect(() => {
@@ -110,11 +112,11 @@ export default function App() {
     cleanUrl()
     const work = workById(nfcParam)
     if (!work) {
-      setToast("この作品は見つかりませんでした")
+      setTagError(nfcParam)
       return
     }
-    if ((saved?.ids || []).includes(work.id)) openWork(work.id, "collection")
-    else setHint(work)
+    // 集め済みの作品でも、まず出会いの画面を出す（追加済みと表示）
+    setHint(work)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -211,6 +213,7 @@ export default function App() {
   const current = workById(selected) || works[0]
   const collected = ids.map((id) => workById(id)!).filter(Boolean)
   const related = relatedWorks(current)
+  const hub = hubLinks(current)
   const metadata = (
     [
       ["作者", current.artist],
@@ -471,6 +474,22 @@ export default function App() {
               </div>
             </section>
           )}
+          {hub.length > 0 && (
+            <section className="hub-section">
+              <h2>Keio Object Hubで広げる</h2>
+              <ul>
+                {hub.map((l) => (
+                  <li key={l.url}>
+                    <a href={l.url} target="_blank" rel="noreferrer">
+                      <span className="hub-kind">{l.kind}</span>
+                      <span className="hub-label">{l.label}</span>
+                      <span aria-hidden="true">↗</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </main>
       )}
 
@@ -602,8 +621,7 @@ export default function App() {
                       key={w.id}
                       onClick={() => {
                         setOverlay(null)
-                        if (ids.includes(w.id)) openWork(w.id)
-                        else setHint(w)
+                        setHint(w)
                       }}
                       className={ids.includes(w.id) ? "already-collected" : ""}
                     >
@@ -622,7 +640,8 @@ export default function App() {
         </Modal>
       )}
       {hint && (
-        <Modal close={collect} label="作品との出会い" className="hint-modal">
+        <Modal close={() => setHint(null)} label="作品との出会い" className="hint-modal">
+          {ids.includes(hint.id) && <p className="hint-status">コレクションに追加済み</p>}
           <div className="hint-image">
             <Artwork work={hint} />
           </div>
@@ -632,9 +651,35 @@ export default function App() {
           </div>
           <h2 className="hint-title">{hint.title}</h2>
           {hint.hint?.trim() && <p className="hint-text">{hint.hint}</p>}
-          <button className="primary full-width" onClick={collect}>
-            <span>コレクションに入れる</span>
-            <span aria-hidden="true">↓</span>
+          {ids.includes(hint.id) ? (
+            <button
+              className="primary full-width"
+              onClick={() => {
+                const id = hint.id
+                setHint(null)
+                openWork(id, "collection")
+              }}
+            >
+              <span>作品の詳細へ</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          ) : (
+            <button className="primary full-width" onClick={collect}>
+              <span>コレクションに入れる</span>
+              <span aria-hidden="true">↓</span>
+            </button>
+          )}
+        </Modal>
+      )}
+      {tagError && (
+        <Modal close={() => setTagError("")} label="作品が見つかりません" showClose={false}>
+          <h2>作品が見つかりません</h2>
+          <p className="modal-description">
+            タグの番号「{tagError}」に対応する作品がありません。もう一度かざしても表示されないときは、展示室のスタッフにお知らせください。
+          </p>
+          <button className="primary full-width" onClick={() => setTagError("")}>
+            <span>コレクションへ</span>
+            <span aria-hidden="true">→</span>
           </button>
         </Modal>
       )}

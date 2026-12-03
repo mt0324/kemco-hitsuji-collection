@@ -165,6 +165,13 @@ a { color: inherit; }
 .related-image { display: block; height: 120px; background: var(--panel); padding: 10px; }
 .relation-tag { font-family: var(--jp); font-weight: 700; font-size: 12px; }
 .related-title { font-family: var(--jp); font-weight: 700; font-size: 13px; line-height: 1.45; }
+.hub-section { margin-top: 32px; }
+.hub-section h2 { font-family: var(--jp); font-weight: 900; font-size: 17px; padding-bottom: 8px; border-bottom: 2px solid var(--ink); }
+.hub-section a { display: grid; grid-template-columns: 8.5em 1fr auto; align-items: baseline; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--hair); font-family: var(--jp); text-decoration: none; }
+.hub-kind { font-size: 12px; font-weight: 700; color: var(--sub); }
+.hub-label { font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: .25em; }
+.hint-status { display: inline-block; margin-bottom: 4px; padding: 3px 8px; background: var(--ink); color: #fff; font-family: var(--jp); font-weight: 700; font-size: 12px; }
+.hint-status + .hint-image { margin-top: 10px; }
 
 /* ---- まとめ --------------------------------------------------------------- */
 .summary-page { max-width: 760px; padding-bottom: 40px; }
