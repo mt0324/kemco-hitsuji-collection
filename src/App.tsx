@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import { Artwork, Brand, CollectionField, EmptyCollection, Modal, Seal, SectionMark, WorkDescription } from "./components"
 import { relatedWorks, sections, workById, works, type Work } from "./data"
 import { STORAGE_KEY, clear, load, parseSaved, save, today } from "./storage"
-import { renderCard } from "./card"
+import { renderCard, type CardRatio, type CardStyle } from "./card"
 import { hubLinks } from "./hub"
 
 type Page = "landing" | "collection" | "favorites" | "detail" | "summary"
@@ -34,7 +34,7 @@ function sharedCollection() {
 function cleanUrl() {
   const url = new URL(location.href)
   url.search = DEV ? "?dev=1" : ""
-  history.replaceState(null, "", url.href)
+  history.replaceState(history.state, "", url.href)
 }
 
 // Object Hub由来の画像の出典（CC BY / デジタルコレクションの利用条件による表示）
@@ -84,7 +84,10 @@ export default function App() {
   const [saving, setSaving] = useState(false)
   const [shareFallback, setShareFallback] = useState("")
   const [tagError, setTagError] = useState("")
-  const [cardUrl, setCardUrl] = useState("")
+  const [card, setCard] = useState<{ url: string; blob: Blob | null } | null>(null)
+  const [cardStyle, setCardStyle] = useState<CardStyle>("sheep")
+  const [cardRatio, setCardRatio] = useState<CardRatio>("3:4")
+  const [saveHelp, setSaveHelp] = useState(false)
 
   // 保存（共有URLを見ているときは保存しない）
   useEffect(() => {
@@ -125,14 +128,31 @@ export default function App() {
   useEffect(() => {
     if (page !== "summary" || !ids.length) return
     let alive = true
-    setCardUrl("")
-    renderCard(ids, favorites, visitDate)
-      .then((url) => alive && setCardUrl(url))
+    setCard(null)
+    renderCard(ids, favorites, visitDate, cardStyle, cardRatio)
+      .then((c) => alive && setCard(c))
       .catch(() => null)
     return () => {
       alive = false
     }
-  }, [page, ids, favorites, visitDate])
+  }, [page, ids, favorites, visitDate, cardStyle, cardRatio])
+
+  // ブラウザーの「戻る」でも画面を戻れるようにする（画面の移動ごとに履歴を積む）
+  useEffect(() => {
+    history.replaceState({ nav: { page, selected, returnTo, depth: 0 } }, "")
+    const onPop = (e: PopStateEvent) => {
+      const nav = e.state?.nav
+      setOverlay(null)
+      setHint(null)
+      if (!nav) return
+      setPage(nav.page)
+      if (nav.selected) setSelected(nav.selected)
+      if (nav.returnTo) setReturnTo(nav.returnTo)
+    }
+    window.addEventListener("popstate", onPop)
+    return () => window.removeEventListener("popstate", onPop)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     if (!toast) return
@@ -143,9 +163,17 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: "instant" })
   }, [page, selected])
 
-  const go = (next: Page) => {
-    setPage(next)
+  const go = (next: Page, nav: { selected?: string; returnTo?: Page } = {}) => {
     setOverlay(null)
+    const depth = (history.state?.nav?.depth ?? 0) + 1
+    if (next !== page || nav.selected !== undefined)
+      history.pushState({ nav: { page: next, selected: nav.selected ?? selected, returnTo: nav.returnTo ?? returnTo, depth } }, "")
+    setPage(next)
+  }
+  // 画面上の「← もどる」：アプリ内の履歴があればブラウザーの戻ると同じ動き
+  const back = (fallback: Page) => {
+    if ((history.state?.nav?.depth ?? 0) > 0) history.back()
+    else go(fallback)
   }
   const begin = () => {
     if (sharedView) {
@@ -160,9 +188,10 @@ export default function App() {
     setFavorites((prev) => (prev.includes(id) ? prev.filter((v) => v !== id) : [...prev, id]))
   }
   const openWork = (id: string, from?: Page) => {
-    setReturnTo(from || (page === "detail" ? returnTo : page))
+    const rt = from || (page === "detail" ? returnTo : page)
+    setReturnTo(rt)
     setSelected(id)
-    go("detail")
+    go("detail", { selected: id, returnTo: rt })
   }
   const collect = () => {
     if (!hint) return
@@ -208,15 +237,26 @@ export default function App() {
       if (!(e instanceof DOMException && e.name === "AbortError")) setShareFallback(href)
     }
   }
+  // 画像の保存：スマホでは共有シートを開き、「画像を保存」で写真アプリに入れられる。
+  // 共有シートが使えない端末（パソコンなど）ではダウンロードして、保存先を案内する。
   const saveImage = async () => {
     setSaving(true)
     try {
-      const url = cardUrl || (await renderCard(ids, favorites, visitDate))
-      const link = document.createElement("a")
-      link.href = url
-      link.download = "KeMCo-hitsuji-collection.png"
-      link.click()
-      setToast("画像を保存しました")
+      const c = card || (await renderCard(ids, favorites, visitDate, cardStyle, cardRatio))
+      const file = c.blob ? new File([c.blob], `KeMCo-hitsuji-${visitDate.replace(/\./g, "")}.png`, { type: "image/png" }) : null
+      if (file && navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: "ひつじ展で出会った作品" })
+        } catch (e) {
+          if (!(e instanceof DOMException && e.name === "AbortError")) setSaveHelp(true)
+        }
+      } else {
+        const link = document.createElement("a")
+        link.href = c.url
+        link.download = file?.name || "KeMCo-hitsuji.png"
+        link.click()
+        setSaveHelp(true)
+      }
     } catch {
       setToast("画像の作成に失敗しました。もう一度お試しください。")
     } finally {
@@ -426,7 +466,7 @@ export default function App() {
 
       {page === "detail" && (
         <main className="detail-page content-page">
-          <button className="back-link" onClick={() => go(returnTo)}>
+          <button className="back-link" onClick={() => back(returnTo)}>
             ← {returnTo === "favorites" ? "お気に入り" : returnTo === "summary" ? "まとめ" : "コレクション"}
           </button>
           <div className="detail-layout">
@@ -509,13 +549,46 @@ export default function App() {
 
       {page === "summary" && (
         <main className="summary-page content-page">
-          <button className="back-link" onClick={begin}>
+          <button className="back-link" onClick={() => (sharedView ? begin() : back("collection"))}>
             ← {sharedView ? "自分のコレクションへ" : "鑑賞をつづける"}
           </button>
           {ids.length > 0 && (
-            <figure className="card-preview">
-              {cardUrl ? <img src={cardUrl} alt="保存される画像の見本" /> : <span>画像をつくっています…</span>}
-            </figure>
+            <>
+              <div className="card-options">
+                <div className="view-toggle" role="group" aria-label="画像のデザイン">
+                  {(
+                    [
+                      ["sheep", "ひつじ"],
+                      ["list", "一覧"],
+                    ] as const
+                  ).map(([k, label]) => (
+                    <button key={k} className={cardStyle === k ? "active" : ""} aria-pressed={cardStyle === k} onClick={() => setCardStyle(k)}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <div className="view-toggle" role="group" aria-label="画像の縦横比">
+                  {(["3:4", "9:16"] as const).map((k) => (
+                    <button key={k} className={cardRatio === k ? "active" : ""} aria-pressed={cardRatio === k} onClick={() => setCardRatio(k)}>
+                      {k}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <figure className={`card-preview ratio-${cardRatio === "9:16" ? "916" : "34"}`}>
+                {card ? <img src={card.url} alt="保存される画像の見本" /> : <span>画像をつくっています…</span>}
+              </figure>
+          <div className="summary-actions">
+              <button className="primary" onClick={saveImage} disabled={saving || !ids.length}>
+                <span>{saving ? "画像を準備中…" : "画像を保存"}</span>
+                <span aria-hidden="true">↓</span>
+              </button>
+              <button className="secondary" onClick={share} disabled={!ids.length}>
+                <span>URLで共有</span>
+                <span aria-hidden="true">↗</span>
+              </button>
+            </div>
+            </>
           )}
           <section className="souvenir-card">
             <div className="souvenir-head">
@@ -565,16 +638,6 @@ export default function App() {
               ))}
             </div>
           </section>
-          <div className="summary-actions">
-            <button className="primary" onClick={saveImage} disabled={saving || !ids.length}>
-              <span>{saving ? "画像を作成中…" : "画像で保存"}</span>
-              <span aria-hidden="true">↓</span>
-            </button>
-            <button className="secondary" onClick={share} disabled={!ids.length}>
-              <span>URLで共有</span>
-              <span aria-hidden="true">↗</span>
-            </button>
-          </div>
           <a className="explore-link" href="https://objecthub.keio.ac.jp/ja" target="_blank" rel="noreferrer">
             Keio Object Hubでほかの資料を探す ↗
           </a>
@@ -743,6 +806,17 @@ export default function App() {
             onFocus={(e) => e.target.select()}
           />
           <button className="primary full-width" onClick={() => setShareFallback("")}>
+            <span>閉じる</span>
+          </button>
+        </Modal>
+      )}
+      {saveHelp && (
+        <Modal close={() => setSaveHelp(false)} label="画像の保存" showClose={false}>
+          <h2>画像を保存しました</h2>
+          <p className="modal-description">
+            パソコンでは「ダウンロード」フォルダに保存されます。スマートフォンで共有の画面が出ない場合は、上の画像を長押しして「写真に追加」（iPhone）または「画像をダウンロード」（Android）を選んでください。
+          </p>
+          <button className="primary full-width" onClick={() => setSaveHelp(false)}>
             <span>閉じる</span>
           </button>
         </Modal>

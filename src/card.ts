@@ -1,12 +1,15 @@
 import { imageCandidates, sectionOf, sections, workById, type Work } from "./data"
 
-// 保存用の画像：雑誌の表紙のような「わたしのひつじ」
-// 集めた作品が、羊の毛（もこもこ）の中に詰まっている。地の色は、いちばん多く集めたセクションの色。
-// 1080×1350（スマホやSNSでそのまま見やすい縦長）
+// 保存用の画像。2種類のデザイン × 2種類の縦横比
+// - sheep：雑誌の表紙のような「わたしのひつじ」。集めた作品が羊の毛の中に詰まっている。地の色は、いちばん多く集めたセクションの色
+// - list ：白地に作品を並べた一覧
+// - 3:4（1080×1440）／ 9:16（1080×1920）
 
+export type CardStyle = "sheep" | "list"
+export type CardRatio = "3:4" | "9:16"
 const W = 1080,
-  H = 1350,
   M = 64 // 余白
+const heightOf = (r: CardRatio) => (r === "9:16" ? 1920 : 1440)
 const JP = '"Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", sans-serif'
 const LATIN = `"Archivo", ${JP}`
 const MONO = '"IBM Plex Mono", ui-monospace, monospace'
@@ -99,7 +102,7 @@ function legs(ctx: CanvasRenderingContext2D, { cx, cy, rx, ry }: Sheep) {
 
 function head(ctx: CanvasRenderingContext2D, { cx, cy, rx, ry }: Sheep, cheek: string) {
   ctx.save()
-  ctx.translate(cx - rx * 0.98, cy - ry * 0.32)
+  ctx.translate(cx - rx - ry * 0.12, cy - ry * 0.3)
   ctx.rotate(-0.12)
   ctx.fillStyle = INK
   // 耳
@@ -225,19 +228,33 @@ function clip(ctx: CanvasRenderingContext2D, text: string, max: number) {
   return t + "…"
 }
 
-export async function renderCard(ids: string[], favorites: string[], date: string) {
-  const items = ids.map((id) => workById(id)!).filter(Boolean)
+async function loadFonts() {
   await Promise.all(
     ['800 100px "Archivo"', '900 40px "Zen Kaku Gothic New"', '700 20px "Zen Kaku Gothic New"', '500 16px "IBM Plex Mono"'].map((f) =>
       document.fonts.load(f).catch(() => null),
     ),
   )
   await document.fonts.ready
-  const canvas = document.createElement("canvas")
-  canvas.width = W
-  canvas.height = H
-  const ctx = canvas.getContext("2d")!
+}
 
+function loadAll(items: Work[]) {
+  return Promise.all(
+    items.map(async (w) => {
+      for (const src of imageCandidates(w)) {
+        try {
+          return await loadImage(src)
+        } catch {
+          /* 次の候補へ */
+        }
+      }
+      return null
+    }),
+  )
+}
+
+const DATE_FONT = `700 24px ${LATIN}` // 日付はゴシック体
+
+async function drawSheep(ctx: CanvasRenderingContext2D, H: number, items: Work[], ids: string[], favorites: string[], date: string) {
   // 地の色：いちばん多く集めたセクション
   const counts = sections.map((s) => ({ ...s, n: items.filter((w) => w.section === s.id).length }))
   const top = [...counts].sort((a, b) => b.n - a.n)[0]
@@ -249,76 +266,82 @@ export async function renderCard(ids: string[], favorites: string[], date: strin
 
   // 上の帯
   ctx.fillStyle = ink
-  ctx.font = `700 22px ${LATIN}`
-  ctx.fillText("KeMCo NEW YEAR EXHIBITION 2027", M, 84)
+  ctx.font = `700 24px ${LATIN}`
+  ctx.fillText("KeMCo 新春展 2027", M, 84)
   ctx.textAlign = "right"
-  ctx.font = `500 22px ${MONO}`
+  ctx.font = DATE_FONT
   ctx.fillText(date, W - M, 84)
   ctx.textAlign = "left"
   ctx.fillRect(M, 102, W - M * 2, 4)
 
-  // 題字（横幅いっぱい）
-  ctx.font = `800 236px ${LATIN}`
-  const title = "HITSUJI"
+  // 題字：展覧会名（横幅いっぱい）
+  const title = "ひつじ展"
+  ctx.font = `900 200px ${JP}`
   const tw = ctx.measureText(title).width
-  ctx.save()
-  ctx.translate(M, 318)
-  ctx.scale((W - M * 2) / tw, 1)
-  ctx.fillText(title, 0, 0)
-  ctx.restore()
-  ctx.fillRect(M, 342, W - M * 2, 2)
+  const size = Math.floor((200 * (W - M * 2)) / tw)
+  ctx.font = `900 ${size}px ${JP}`
+  ctx.fillText(title, M - size * 0.02, 102 + size * 0.98)
+  const rule = 102 + size * 1.12
+  ctx.fillRect(M, rule, W - M * 2, 2)
 
   // 見出しと点数
   ctx.font = `900 46px ${JP}`
-  ctx.fillText("ひつじ展で", M, 424)
-  ctx.fillText("出会った作品", M, 482)
+  ctx.fillText("わたしが", M, rule + 76)
+  ctx.fillText("出会った作品", M, rule + 132)
   ctx.textAlign = "right"
   ctx.font = `900 36px ${JP}`
   const unitW = ctx.measureText("点").width
-  ctx.fillText("点", W - M, 484)
-  ctx.font = `800 156px ${LATIN}`
-  ctx.fillText(String(items.length), W - M - unitW - 4, 484)
+  ctx.fillText("点", W - M, rule + 132)
+  ctx.font = `800 150px ${LATIN}`
+  ctx.fillText(String(items.length), W - M - unitW - 4, rule + 132)
   ctx.textAlign = "left"
   if (favorites.length) {
     ctx.font = `700 26px ${JP}`
     const ft = `お気に入り ${favorites.length}点`
     const fw = ctx.measureText(ft).width
-    seal(ctx, W - M - fw - 28, 520, 34)
+    seal(ctx, W - M - fw - 28, rule + 170, 34)
     ctx.textAlign = "right"
-    ctx.fillText(ft, W - M, 529)
+    ctx.fillText(ft, W - M, rule + 179)
     ctx.textAlign = "left"
   }
 
-  // わたしのひつじ
-  const sheep: Sheep = { cx: 620, cy: 800, rx: 300, ry: 190 }
+  // わたしのひつじ：頭を左に寄せ、毛（作品を置く白い部分）をできるだけ広く
+  const by = H - 270 // 下の目次の始まり
+  const areaTop = rule + 210
+  const avail = by - 20 - areaTop
+  const ry = Math.min(270, avail / 2.45)
+  const rx = Math.min(ry * 1.62, (W - 2 * M + 30 - 0.82 * ry) / 2) // 頭と耳が画面からはみ出さない幅
+  const sheep: Sheep = { cx: W - M - rx + 10, cy: areaTop + ry * 1.08 + (avail - ry * 2.35) / 2, rx, ry }
   legs(ctx, sheep)
   await woolCollage(ctx, items, favorites, sheep, rand(ids.join(".") || "empty"))
   head(ctx, sheep, cheek)
+
   // 吹き出し
+  const bx = M,
+    bY = sheep.cy - ry * 1.06 - 84
   ctx.fillStyle = "#fff"
   ctx.strokeStyle = INK
   ctx.lineWidth = 3
   ctx.beginPath()
-  ctx.roundRect(M, 568, 236, 60, 30)
+  ctx.roundRect(bx, bY, 236, 60, 30)
   ctx.fill()
   ctx.stroke()
   ctx.beginPath()
-  ctx.moveTo(M + 150, 626)
-  ctx.lineTo(M + 186, 672)
-  ctx.lineTo(M + 186, 626)
+  ctx.moveTo(bx + 150, bY + 58)
+  ctx.lineTo(bx + 186, bY + 104)
+  ctx.lineTo(bx + 186, bY + 58)
   ctx.fill()
   ctx.beginPath()
-  ctx.moveTo(M + 150, 627.5)
-  ctx.lineTo(M + 186, 672)
-  ctx.lineTo(M + 186, 627.5)
+  ctx.moveTo(bx + 150, bY + 59.5)
+  ctx.lineTo(bx + 186, bY + 104)
+  ctx.lineTo(bx + 186, bY + 59.5)
   ctx.stroke()
   ctx.fillStyle = INK
   ctx.font = `700 25px ${JP}`
-  ctx.fillText("わたしのひつじ", M + 30, 607)
-  barcode(ctx, M + 12, 948, 190, 46, ids.join(".") || "empty")
+  ctx.fillText("わたしのひつじ", bx + 30, bY + 39)
+  barcode(ctx, M + 12, sheep.cy + ry * 0.36, 180, 44, ids.join(".") || "empty")
 
   // 下：IN THIS ISSUE（集めた作品の目次）と SECTIONS（内訳）
-  const by = 1080
   ctx.fillStyle = ink
   ctx.fillRect(M, by, W - M * 2, 4)
   ctx.font = `800 22px ${LATIN}`
@@ -326,7 +349,7 @@ export async function renderCard(ids: string[], favorites: string[], date: strin
   items.slice(0, 8).forEach((w, i) => {
     const x = M + Math.floor(i / 4) * 320,
       y = by + 80 + (i % 4) * 32
-    ctx.font = `500 16px ${MONO}`
+    ctx.font = `600 17px ${LATIN}`
     ctx.fillText(w.id, x, y)
     ctx.font = `700 19px ${JP}`
     ctx.fillText(clip(ctx, w.title.replace(/[『』「」]/g, ""), 245), x + 52, y)
@@ -355,9 +378,117 @@ export async function renderCard(ids: string[], favorites: string[], date: strin
       ctx.fillText(String(s.n), W - M, sy)
       ctx.textAlign = "left"
     })
-
   ctx.fillStyle = ink
   ctx.font = `500 18px ${JP}`
   ctx.fillText("慶應義塾ミュージアム・コモンズ（KeMCo）", M, H - 36)
-  return canvas.toDataURL("image/png")
+}
+
+// 一覧：白地に作品を並べる（点数に応じて列数を自動調整し、何点でも1枚に収める）
+async function drawList(ctx: CanvasRenderingContext2D, H: number, items: Work[], favorites: string[], date: string) {
+  const LEFT = 70,
+    RIGHT = W - 70,
+    BOTTOM = H - 120
+  ctx.fillStyle = "#fff"
+  ctx.fillRect(0, 0, W, H)
+  ctx.strokeStyle = INK
+  ctx.lineWidth = 8
+  ctx.strokeRect(34, 34, W - 68, H - 68)
+  ctx.fillStyle = INK
+  ctx.font = `700 26px ${LATIN}`
+  ctx.fillText("KeMCo 新春展 2027", LEFT, 112)
+  ctx.font = `900 64px ${JP}`
+  ctx.fillText("ひつじ展で出会った作品", LEFT, 190)
+  ctx.textAlign = "right"
+  ctx.font = DATE_FONT
+  ctx.fillText(date, RIGHT, 112)
+  ctx.font = `800 44px ${LATIN}`
+  const favText = `${favorites.length}`
+  const favW = ctx.measureText(favText).width
+  ctx.fillText(favText, RIGHT, 190)
+  seal(ctx, RIGHT - favW - 26, 174, 30)
+  ctx.fillText(`${items.length}点`, RIGHT - favW - 60, 190)
+  ctx.textAlign = "left"
+  ctx.fillRect(LEFT, 220, RIGHT - LEFT, 4)
+
+  const counts = sections.map((s) => ({ ...s, n: items.filter((w) => w.section === s.id).length }))
+  let x = LEFT
+  counts.forEach((s) => {
+    if (!s.n) return
+    const w = ((RIGHT - LEFT) * s.n) / items.length
+    ctx.fillStyle = s.color
+    ctx.fillRect(x, 246, w, 18)
+    x += w
+  })
+  let lx = LEFT,
+    ly = 300
+  ctx.font = `700 22px ${JP}`
+  counts.forEach((s) => {
+    if (!s.n) return
+    const label = `${s.name} ${s.n}`
+    const lw = ctx.measureText(label).width + 22
+    if (lx + lw > RIGHT) {
+      lx = LEFT
+      ly += 34
+    }
+    ctx.fillStyle = s.color
+    ctx.fillRect(lx, ly - 15, 15, 15)
+    ctx.fillStyle = INK
+    ctx.fillText(label, lx + 22, ly)
+    lx += lw + 22
+  })
+  const top = ly + 34
+  const areaW = RIGHT - LEFT,
+    areaH = BOTTOM - top
+  const cols = Math.min(8, Math.max(3, Math.ceil(Math.sqrt((items.length * areaW) / areaH))))
+  const rows = Math.max(1, Math.ceil(items.length / cols))
+  const cellW = areaW / cols
+  const cellH = Math.min(cellW * (H > 1500 ? 1.6 : 1.25), areaH / rows)
+  const fontSize = Math.max(13, Math.min(22, cellW / 10))
+  const labelH = fontSize * 1.8
+  const images = await loadAll(items)
+  items.forEach((w, i) => {
+    const col = i % cols,
+      row = Math.floor(i / cols)
+    const x0 = LEFT + col * cellW,
+      y0 = top + row * cellH
+    const boxW = cellW - 14,
+      boxH = cellH - labelH - 10
+    const img = images[i]
+    if (img) {
+      const s = Math.min(boxW / img.width, boxH / img.height)
+      ctx.drawImage(img, x0 + cellW / 2 - (img.width * s) / 2, y0 + 4 + boxH - img.height * s, img.width * s, img.height * s)
+    } else {
+      ctx.save()
+      ctx.translate(x0 + cellW / 2, y0 + 4 + boxH / 2)
+      tag(ctx, w, Math.min(boxH, boxW / 0.74))
+      ctx.restore()
+    }
+    if (favorites.includes(w.id)) seal(ctx, x0 + cellW - 18, y0 + 14, Math.max(20, Math.min(34, cellW / 6)))
+    ctx.fillStyle = INK
+    ctx.font = `700 ${fontSize}px ${JP}`
+    ctx.fillText(clip(ctx, w.title, cellW - 10), x0 + 5, y0 + 4 + boxH + fontSize * 1.35)
+  })
+  ctx.font = `500 20px ${JP}`
+  ctx.fillStyle = INK
+  ctx.fillText("慶應義塾ミュージアム・コモンズ（KeMCo）", LEFT, H - 66)
+}
+
+export async function renderCard(
+  ids: string[],
+  favorites: string[],
+  date: string,
+  style: CardStyle = "sheep",
+  ratio: CardRatio = "3:4",
+) {
+  const items = ids.map((id) => workById(id)!).filter(Boolean)
+  await loadFonts()
+  const H = heightOf(ratio)
+  const canvas = document.createElement("canvas")
+  canvas.width = W
+  canvas.height = H
+  const ctx = canvas.getContext("2d")!
+  if (style === "list") await drawList(ctx, H, items, favorites, date)
+  else await drawSheep(ctx, H, items, ids, favorites, date)
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"))
+  return { url: canvas.toDataURL("image/png"), blob }
 }
