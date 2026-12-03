@@ -1,20 +1,20 @@
-id	object	image	bytes	license
-H1	1654	none	0	CC BY 
-H2	2140	none	0	CC BY 
-H3	9965	none	0	
-H4	10009	none	0	
-H5	10018	none	0	
-H9	12241	none	0	
-H13	10073	none	0	
-H14	8854	none	0	
-H15	8834	none	0	
-H24	13442	none	0	
-H28	13593	none	0	
-H29	13560	none	0	
-H39	17403	none	0	
-H40	17597	none	0	
-H49	6623	none	0	
-H50	17415	none	0	
-H55	2235	none	0	CC BY 
-H56	9786	none	0	
-H60	11321	none	0	
+id	object	image	bytes	license	source
+H1	1654	ok	124236	CC BY 	kemco
+H2	2140	ok	115167	CC BY 	kemco
+H3	9965	ok	125795		library
+H4	10009	ok	157776		library
+H5	10018	ok	143659		library
+H9	12241	ok	60451		library
+H13	10073	ok	88802		library
+H14	8854	ok	83349		library
+H15	8834	ok	65741		library
+H24	13442	ok	142366		kemco
+H28	13593	ok	114850		library
+H29	13560	ok	62076		library
+H39	17403	ok	145737		library
+H40	17597	ok	129540		library
+H49	6623	ok	228366		library
+H50	17415	ok	126954		library
+H55	2235	ok	131836	CC BY 	kemco
+H56	9786	ok	119325		library
+H60	11321	ok	43055		library
