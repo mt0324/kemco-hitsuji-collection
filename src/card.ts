@@ -1,10 +1,16 @@
-import { imageCandidates, isPhoto, sectionOf, sections, shortLabel, workById, type Work } from "./data"
+import { imageCandidates, sectionOf, sections, workById, type Work } from "./data"
 
+// 保存用の画像（1080×1440）。画面のまとめカードと同じ構成
 const W = 1080,
   H = 1440,
-  LEFT = 85,
-  RIGHT = 995,
-  BOTTOM = 1330
+  LEFT = 70,
+  RIGHT = 1010,
+  BOTTOM = 1320
+const JP = '"Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", sans-serif'
+const LATIN = `"Archivo", ${JP}`
+const MONO = '"IBM Plex Mono", monospace'
+const INK = "#111111",
+  SEAL = "#e8340c"
 
 function loadImage(src: string) {
   return new Promise<HTMLImageElement>((resolve, reject) => {
@@ -15,17 +21,49 @@ function loadImage(src: string) {
   })
 }
 
-function fallback(ctx: CanvasRenderingContext2D, w: Work, cx: number, cy: number, r: number) {
-  ctx.fillStyle = sectionOf(w).color
-  ctx.beginPath()
-  ctx.arc(cx, cy, r, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.fillStyle = "#fffaf0"
-  ctx.font = `${Math.round(r * 0.62)}px "Noto Serif JP", serif`
+function seal(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.rotate((-6 * Math.PI) / 180)
+  ctx.fillStyle = SEAL
+  ctx.fillRect(-size / 2, -size / 2, size, size)
+  ctx.fillStyle = "#fff"
+  ctx.font = `900 ${Math.round(size * 0.62)}px ${JP}`
   ctx.textAlign = "center"
   ctx.textBaseline = "middle"
-  ctx.fillText(shortLabel(w), cx, cy + r * 0.04)
-  ctx.textAlign = "left"
+  ctx.fillText("好", 0, size * 0.04)
+  ctx.restore()
+}
+
+// 画像がない作品の札
+function tag(ctx: CanvasRenderingContext2D, w: Work, cx: number, cy: number, boxW: number, boxH: number) {
+  const s = sectionOf(w)
+  const th = Math.min(boxH, boxW / 0.74),
+    tw = th * 0.74
+  const x = cx - tw / 2,
+    y = cy - th / 2
+  ctx.fillStyle = s.color
+  ctx.fillRect(x, y, tw, th)
+  ctx.fillStyle = s.ink
+  ctx.font = `800 ${Math.round(th * 0.24)}px ${LATIN}`
+  ctx.textBaseline = "top"
+  ctx.fillText(w.id, x + tw * 0.08, y + th * 0.07)
+  // 作品名（最大4行）
+  const fs = Math.max(10, Math.round(th * 0.105))
+  ctx.font = `700 ${fs}px ${JP}`
+  const title = w.title.replace(/[『』]/g, "")
+  const lines: string[] = []
+  let line = ""
+  for (const ch of title) {
+    if (ctx.measureText(line + ch).width > tw * 0.84) {
+      lines.push(line)
+      line = ch
+    } else line += ch
+  }
+  if (line) lines.push(line)
+  const shown = lines.slice(0, 4)
+  if (lines.length > 4) shown[3] = shown[3].slice(0, -1) + "…"
+  shown.forEach((l, i) => ctx.fillText(l, x + tw * 0.08, y + th - th * 0.07 - (shown.length - i) * fs * 1.25))
   ctx.textBaseline = "alphabetic"
 }
 
@@ -36,15 +74,15 @@ function ellipsize(ctx: CanvasRenderingContext2D, text: string, max: number) {
   return t + "…"
 }
 
-// 点数に応じて列数・行の高さを自動調整し、何点でも1080×1440に収める
-export function layout(n: number, TOP = 300) {
+// 点数に応じて列数・行の高さを自動調整し、何点でも1枚に収める
+export function layout(n: number, top: number) {
   const areaW = RIGHT - LEFT,
-    areaH = BOTTOM - TOP
+    areaH = BOTTOM - top
   const cols = Math.min(8, Math.max(3, Math.ceil(Math.sqrt((n * areaW) / areaH))))
   const rows = Math.max(1, Math.ceil(n / cols))
   const cellW = areaW / cols
-  const cellH = Math.min(cellW * 1.2, areaH / rows)
-  return { cols, rows, cellW, cellH }
+  const cellH = Math.min(cellW * 1.25, areaH / rows)
+  return { cols, cellW, cellH }
 }
 
 export async function renderCard(ids: string[], favorites: string[], date: string) {
@@ -54,110 +92,94 @@ export async function renderCard(ids: string[], favorites: string[], date: strin
   canvas.height = H
   const ctx = canvas.getContext("2d")!
   await document.fonts.ready
-  ctx.fillStyle = "#f3f0e7"
+  ctx.fillStyle = "#fff"
   ctx.fillRect(0, 0, W, H)
-  ctx.strokeStyle = "#c9c8ba"
-  ctx.strokeRect(38, 38, W - 76, H - 76)
+  ctx.strokeStyle = INK
+  ctx.lineWidth = 8
+  ctx.strokeRect(34, 34, W - 68, H - 68)
 
-  ctx.fillStyle = "#af5038"
-  ctx.font = '26px "Noto Sans JP", sans-serif'
-  ctx.fillText("KeMCo 新春展 ひつじ展", LEFT, 120)
-  ctx.fillStyle = "#303a32"
-  ctx.font = '46px "Noto Serif JP", serif'
-  ctx.fillText("今日のコレクション", LEFT, 188)
-  ctx.font = '24px "Noto Sans JP", sans-serif'
-  ctx.fillStyle = "#616959"
+  ctx.fillStyle = INK
+  ctx.font = `700 26px ${LATIN}`
+  ctx.fillText("KeMCo 新春展 2027", LEFT, 112)
+  ctx.font = `900 64px ${JP}`
+  ctx.fillText("ひつじ展で出会った作品", LEFT, 190)
   ctx.textAlign = "right"
-  ctx.fillText(date, RIGHT, 120)
-  ctx.fillText(`${items.length}点・お気に入り${favorites.length}点`, RIGHT, 188)
+  ctx.font = `500 24px ${MONO}`
+  ctx.fillText(date, RIGHT, 112)
+  ctx.font = `800 44px ${LATIN}`
+  const favText = `${favorites.length}`
+  const favW = ctx.measureText(favText).width
+  ctx.fillText(favText, RIGHT, 190)
+  seal(ctx, RIGHT - favW - 26, 174, 30)
+  ctx.font = `800 44px ${LATIN}`
+  ctx.fillText(`${items.length}点`, RIGHT - favW - 60, 190)
   ctx.textAlign = "left"
+  ctx.fillRect(LEFT, 220, RIGHT - LEFT, 4)
 
-  // セクションの内訳バー
+  // セクションの内訳
   const counts = sections.map((s) => ({ ...s, n: items.filter((w) => w.section === s.id).length }))
   let x = LEFT
   counts.forEach((s) => {
     if (!s.n) return
     const w = ((RIGHT - LEFT) * s.n) / items.length
     ctx.fillStyle = s.color
-    ctx.fillRect(x, 222, w - 3, 10)
+    ctx.fillRect(x, 246, w, 18)
     x += w
   })
   let lx = LEFT,
-    ly = 268
-  ctx.font = '18px "Noto Sans JP", sans-serif'
+    ly = 300
+  ctx.font = `700 22px ${JP}`
   counts.forEach((s) => {
     if (!s.n) return
     const label = `${s.name} ${s.n}`
-    const lw = ctx.measureText(label).width + 18
+    const lw = ctx.measureText(label).width + 22
     if (lx + lw > RIGHT) {
       lx = LEFT
-      ly += 32
+      ly += 34
     }
     ctx.fillStyle = s.color
-    ctx.beginPath()
-    ctx.arc(lx + 6, ly - 6, 6, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.fillStyle = "#616959"
-    ctx.fillText(label, lx + 18, ly)
-    lx += lw + 24
+    ctx.fillRect(lx, ly - 15, 15, 15)
+    ctx.fillStyle = INK
+    ctx.fillText(label, lx + 22, ly)
+    lx += lw + 22
   })
-  const TOP = ly + 40
+  const top = ly + 34
 
-  const { cols, cellW, cellH } = layout(items.length, TOP)
-  const fontSize = Math.max(12, Math.min(22, cellW / 11))
-  const labelH = fontSize * 1.9
+  const { cols, cellW, cellH } = layout(items.length, top)
+  const fontSize = Math.max(13, Math.min(22, cellW / 10))
+  const labelH = fontSize * 1.8
   await Promise.all(
     items.map(async (w, i) => {
       const col = i % cols,
         row = Math.floor(i / cols)
       const x0 = LEFT + col * cellW,
-        y0 = TOP + row * cellH
-      const box = Math.min(cellW - 16, cellH - labelH - 8)
+        y0 = top + row * cellH
+      const boxW = cellW - 14,
+        boxH = cellH - labelH - 10
       const cx = x0 + cellW / 2,
-        cy = y0 + 4 + box / 2
-      if (favorites.includes(w.id)) {
-        ctx.strokeStyle = "#c6aa61"
-        ctx.lineWidth = Math.max(3, box / 40)
-        ctx.beginPath()
-        ctx.arc(cx, cy, box / 2 + 2, 0, Math.PI * 2)
-        ctx.stroke()
-        ctx.lineWidth = 1
-      }
+        cy = y0 + 4 + boxH / 2
       let drawn = false
       for (const src of imageCandidates(w)) {
         try {
           const img = await loadImage(src)
-          if (isPhoto(src)) {
-            // 写真は円く切り抜く
-            const r = box * 0.45,
-              s = Math.max((r * 2) / img.width, (r * 2) / img.height)
-            ctx.save()
-            ctx.beginPath()
-            ctx.arc(cx, cy, r, 0, Math.PI * 2)
-            ctx.clip()
-            // imageFocus（例 "50% 15%"）に合わせて切り抜く位置をずらす
-            const [fx, fy] = (w.imageFocus || "50% 50%").split(" ").map((v) => parseFloat(v) / 100)
-            const dw = img.width * s,
-              dh = img.height * s
-            ctx.drawImage(img, cx - r - (dw - r * 2) * fx, cy - r - (dh - r * 2) * fy, dw, dh)
-            ctx.restore()
-          } else {
-            const s = Math.min((box * 0.86) / img.width, (box * 0.86) / img.height)
-            ctx.drawImage(img, cx - (img.width * s) / 2, cy - (img.height * s) / 2, img.width * s, img.height * s)
-          }
+          const s = Math.min(boxW / img.width, boxH / img.height)
+          // 下揃えで置く（台に載っているように）
+          ctx.drawImage(img, cx - (img.width * s) / 2, y0 + 4 + boxH - img.height * s, img.width * s, img.height * s)
           drawn = true
           break
         } catch {
           /* 次の候補へ */
         }
       }
-      if (!drawn) fallback(ctx, w, cx, cy, box * 0.42)
-      ctx.fillStyle = "#343b33"
-      ctx.font = `${fontSize}px "Noto Sans JP", sans-serif`
-      ctx.textAlign = "center"
-      ctx.fillText(ellipsize(ctx, w.title, cellW - 12), cx, y0 + 4 + box + fontSize * 1.3)
-      ctx.textAlign = "left"
+      if (!drawn) tag(ctx, w, cx, cy, boxW, boxH)
+      if (favorites.includes(w.id)) seal(ctx, x0 + cellW - 18, y0 + 14, Math.max(20, Math.min(34, cellW / 6)))
+      ctx.fillStyle = INK
+      ctx.font = `700 ${fontSize}px ${JP}`
+      ctx.fillText(ellipsize(ctx, w.title, cellW - 10), x0 + 5, y0 + 4 + boxH + fontSize * 1.35)
     }),
   )
+  ctx.font = `500 20px ${JP}`
+  ctx.fillStyle = INK
+  ctx.fillText("慶應義塾ミュージアム・コモンズ（KeMCo）", LEFT, H - 66)
   return canvas.toDataURL("image/png")
 }

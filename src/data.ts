@@ -6,13 +6,15 @@
 
 export type SectionId = "east" | "story" | "animal" | "prayer" | "calendar" | "life"
 
-export const sections: { id: SectionId; name: string; color: string }[] = [
-  { id: "east", name: "東洋のひつじ", color: "#B5523B" },
-  { id: "story", name: "物語とひつじ", color: "#C1912B" },
-  { id: "animal", name: "動物界のひつじ", color: "#6E8B4E" },
-  { id: "prayer", name: "祈りとひつじ", color: "#5B6FA8" },
-  { id: "calendar", name: "暦とひつじ", color: "#8C5A9A" },
-  { id: "life", name: "生活とひつじ", color: "#3F8A86" },
+// セクション色：作品を分類するための色（UIの操作色＝黒、お気に入り＝朱 とは役割を分ける）
+// ink はその色の上に載せる文字色
+export const sections: { id: SectionId; no: string; name: string; color: string; ink: string }[] = [
+  { id: "east", no: "01", name: "東洋のひつじ", color: "#1F4FE0", ink: "#FFFFFF" },
+  { id: "story", no: "02", name: "物語とひつじ", color: "#FFC21A", ink: "#111111" },
+  { id: "animal", no: "03", name: "動物界のひつじ", color: "#00A862", ink: "#FFFFFF" },
+  { id: "prayer", no: "04", name: "祈りとひつじ", color: "#7A3FE0", ink: "#FFFFFF" },
+  { id: "calendar", no: "05", name: "暦とひつじ", color: "#22B8E6", ink: "#111111" },
+  { id: "life", no: "06", name: "生活とひつじ", color: "#FF6FAE", ink: "#111111" },
 ]
 
 export type CheckStatus = "未確認" | "確認中" | "掲載可" | "掲載不可"
@@ -29,10 +31,9 @@ export type Work = {
   size?: string // 寸法（cm）
   owner?: string // 所管
   hubUrl?: string // Keio Object Hubの作品ページ（ある場合のみ）
-  image?: string // 未設定なら works/作品番号.png / .jpg を探し、なければセクション色の円で代替表示
+  image?: string // 未設定なら works/作品番号.webp / .png を探し、なければセクション色の札で代替表示
   imageCredit?: string // 写真の出典表記（Object Hub由来の写真で表示）
   imageLicense?: string // 画像のライセンス表記（例 "CC BY"）
-  imageFocus?: string // 写真を円く切り抜くときの中心（CSSの object-position。例 "50% 15%" で上寄り）
   hint?: string // NFC読み取り直後の問い（学芸員確認済みのもののみ）
   description?: string // 解説キャプション
   keywords: string[]
@@ -44,9 +45,9 @@ export type Work = {
 export const works: Work[] = [
   { id: "H1", section: "east", title: "仏涅槃図", titleEn: "Death of the Historical Buddha", date: "16世紀 16th century", material: "絹本着色", quantity: "一幅", size: "総寸法199.3×86.3 本紙109.5×73.2", owner: "慶應義塾（センチュリー赤尾コレクション）", hubUrl: "https://objecthub.keio.ac.jp/object/1654", imageCredit: "慶應義塾（センチュリー赤尾コレクション）／Keio Object Hub", imageLicense: "CC BY", keywords: [], related: [], onPlan: false, check: { image: "未確認", text: "未確認" } },
   { id: "H2", section: "east", title: "饕餮文鏡", titleEn: "Mirror with Taotie Monster Motif", date: "紀元前5世紀 5th century B.C.", material: "銅", quantity: "一点", size: "直径8.5 厚0.5", owner: "慶應義塾（センチュリー赤尾コレクション）", hubUrl: "https://objecthub.keio.ac.jp/object/2140", imageCredit: "慶應義塾（センチュリー赤尾コレクション）／Keio Object Hub", imageLicense: "CC BY", keywords: [], related: [], onPlan: true, check: { image: "未確認", text: "未確認" } },
-  { id: "H3", section: "east", title: "英語図解 11", titleEn: "English Illustrated, No11", artist: "歌川広重(三代)(筆) 福田熊次郎(版元)", date: "明治20年(1887)3月15日届", material: "竪大判錦絵", quantity: "2枚のうち1枚", size: "35.3×23.2", owner: "三田メディアセンター（慶應義塾図書館）ボン浮世絵コレクション", hubUrl: "https://objecthub.keio.ac.jp/object/9965", imageCredit: "『英語図解 11』（慶應義塾大学メディアセンターデジタルコレクション画像を改変）", imageFocus: "78% 62%", keywords: [], related: [], onPlan: true, check: { image: "未確認", text: "未確認" } },
+  { id: "H3", section: "east", title: "英語図解 11", titleEn: "English Illustrated, No11", artist: "歌川広重(三代)(筆) 福田熊次郎(版元)", date: "明治20年(1887)3月15日届", material: "竪大判錦絵", quantity: "2枚のうち1枚", size: "35.3×23.2", owner: "三田メディアセンター（慶應義塾図書館）ボン浮世絵コレクション", hubUrl: "https://objecthub.keio.ac.jp/object/9965", imageCredit: "『英語図解 11』（慶應義塾大学メディアセンターデジタルコレクション画像を改変）", keywords: [], related: [], onPlan: true, check: { image: "未確認", text: "未確認" } },
   { id: "H4", section: "east", title: "しんばんけだ物尽", artist: "歌川芳艶(筆)", date: "弘化4年(1845)〜嘉永5年(1852) 村田・米原", material: "竪大判錦絵", quantity: "1枚", size: "全体37.0×25.5 絵35.6×23.1", owner: "三田メディアセンター（慶應義塾図書館）ボン浮世絵コレクション", hubUrl: "https://objecthub.keio.ac.jp/object/10009", imageCredit: "『しんばんけだ物尽』（慶應義塾大学メディアセンターデジタルコレクション画像を改変）", keywords: [], related: [], onPlan: true, check: { image: "未確認", text: "未確認" } },
-  { id: "H5", section: "east", title: "新板毛物づくし", titleEn: "Newly Published: Various Kinds of Animals", artist: "歌川芳盛(筆)文正堂(版元)", date: "安政6年(1859)8月改印", material: "竪大判錦絵", quantity: "1枚", size: "全体37.7×25.3 絵35.0×23.6", owner: "三田メディアセンター（慶應義塾図書館）ボン浮世絵コレクション", hubUrl: "https://objecthub.keio.ac.jp/object/10018", imageCredit: "『新板毛物づくし』（慶應義塾大学メディアセンターデジタルコレクション画像を改変）", imageFocus: "50% 12%", keywords: [], related: [], onPlan: true, check: { image: "未確認", text: "未確認" } },
+  { id: "H5", section: "east", title: "新板毛物づくし", titleEn: "Newly Published: Various Kinds of Animals", artist: "歌川芳盛(筆)文正堂(版元)", date: "安政6年(1859)8月改印", material: "竪大判錦絵", quantity: "1枚", size: "全体37.7×25.3 絵35.0×23.6", owner: "三田メディアセンター（慶應義塾図書館）ボン浮世絵コレクション", hubUrl: "https://objecthub.keio.ac.jp/object/10018", imageCredit: "『新板毛物づくし』（慶應義塾大学メディアセンターデジタルコレクション画像を改変）", keywords: [], related: [], onPlan: true, check: { image: "未確認", text: "未確認" } },
   { id: "H6", section: "east", title: "『華英通語』", size: "22.0×15.0", owner: "福澤研究センター", keywords: [], related: [], onPlan: true, check: { image: "未確認", text: "未確認" } },
   { id: "H7", section: "east", title: "『日本書紀 巻第二十二（推古天皇条）』", artist: "舎人親王等・奉勅編", date: "〔寛永〕刊 覆慶長15年（1610）附訓本古活字版", material: "紙本", quantity: "1冊/15冊のうち", size: "27.8×18.6", owner: "斯道文庫", keywords: [], related: [], onPlan: true, check: { image: "未確認", text: "未確認" } },
   { id: "H8", section: "east", title: "『頭書増補訓蒙圖彚 巻十二』", artist: "中村惕齋撰 額田正三郎編 下河邉拾水画", date: "寛政元年(1789)四月跋刊（京、九皐堂額田正三郎）", material: "紙本", quantity: "1冊/10冊のうち", size: "22.2×15.7", owner: "斯道文庫", keywords: [], related: [], onPlan: true, check: { image: "未確認", text: "未確認" } },
@@ -90,13 +91,13 @@ export const works: Work[] = [
   { id: "H46", section: "prayer", title: "ポスター「土方巽燔犠大踏鑑（付）コレクション展示即売」", titleEn: "Poster for \"Hijikata Tatsumi Hangi Daitohkan\", an auction at Seibu Department Store", artist: "横尾忠則", date: "1970年", size: "額寸113.8×83.6 本紙109.2×78.9", owner: "アート・センター（土方巽アーカイヴ）／NPO法人舞踏創造資源", keywords: [], related: [], onPlan: true, check: { image: "未確認", text: "未確認" } },
   { id: "H48", section: "prayer", title: "Salome : a tragedy in one act", artist: "Oscar Wilde Aubrey Beardsley", date: "1894", size: "25.7×15.8", owner: "5階貴重書室", keywords: [], related: [], onPlan: true, check: { image: "未確認", text: "未確認" } },
   { id: "H49", section: "prayer", title: "『主イエス・キリストの生涯』 エマオの晩餐 カナの婚礼", artist: "Hugo Janszoon van Woerden(印刷)", date: "Leiden 1500/02/12", quantity: "計21葉（断片）", size: "エマオ10.5×7.5 カナ10.5×7.5", owner: "西洋中世写本コレクション", hubUrl: "https://objecthub.keio.ac.jp/object/6623", imageCredit: "『主イエス・キリストの生涯』 エマオの晩餐 カナの婚礼（慶應義塾大学メディアセンターデジタルコレクション画像を改変）", keywords: [], related: [], onPlan: false, check: { image: "未確認", text: "未確認" } },
-  { id: "H50", section: "calendar", title: "Book of Hours in Latin (Calendar of March, in French)", date: "France late 15th c.", material: "羊皮紙", quantity: "断片", size: "作品16.3×11.7 マット31.5×25.2", owner: "西洋中世写本コレクション", hubUrl: "https://objecthub.keio.ac.jp/object/17415", imageCredit: "『Book of Hours in Latin (Calendar of March, in French)』（慶應義塾大学メディアセンターデジタルコレクション画像を改変）", imageFocus: "50% 88%", keywords: [], related: [], onPlan: true, check: { image: "未確認", text: "未確認" } },
+  { id: "H50", section: "calendar", title: "Book of Hours in Latin (Calendar of March, in French)", date: "France late 15th c.", material: "羊皮紙", quantity: "断片", size: "作品16.3×11.7 マット31.5×25.2", owner: "西洋中世写本コレクション", hubUrl: "https://objecthub.keio.ac.jp/object/17415", imageCredit: "『Book of Hours in Latin (Calendar of March, in French)』（慶應義塾大学メディアセンターデジタルコレクション画像を改変）", keywords: [], related: [], onPlan: true, check: { image: "未確認", text: "未確認" } },
   { id: "H51", section: "calendar", title: "『羊飼いの暦』", titleEn: "Kalender of Shepardes", artist: "ウィリアム・パウエル", date: "1556年", quantity: "1冊", size: "25.0×18.5", owner: "三田メディアセンター（慶應義塾図書館） 三田メディアセンター（5階貴重書室）", keywords: [], related: [], onPlan: true, check: { image: "未確認", text: "未確認" } },
   { id: "H52", section: "calendar", title: "獣帯人間", titleEn: "llustration of a man's body and the parts that are governed by the zodiac.", date: "between 1501 and 1600", material: "羊皮紙", size: "30.5×21.0", owner: "三田メディアセンター（5階貴重書室）", keywords: [], related: [], onPlan: true, check: { image: "未確認", text: "未確認" } },
   { id: "H53", section: "calendar", title: "「3月の月暦図（白羊宮）」（時禱書写本零葉）", titleEn: "Calendar Page for March (Aries), Leaf from a Book of Hours", date: "北フランス c.1450", size: "20.2×14.6", owner: "個人蔵 （松田先生）", keywords: [], related: [], onPlan: true, check: { image: "未確認", text: "未確認" } },
   { id: "H54", section: "calendar", title: "アウロラ（連作「一日の四つの時」より）", titleEn: "Aurora, from The Four Times of Day", artist: "アドリアーン・コラールト（版画）、マルテン・デ・フォス（原画）", date: "1597年以前", size: "額寸40.5×46.4 本紙20.9×26.6", owner: "アート・センター", keywords: [], related: [], onPlan: true, check: { image: "未確認", text: "未確認" } },
   { id: "H55", section: "calendar", title: "四神十二支文鏡", artist: "不明", date: "唐時代（7世紀）", material: "銅", quantity: "一面", size: "径24.1", owner: "（センチュリー赤尾コレクション）", hubUrl: "https://objecthub.keio.ac.jp/object/2235", imageCredit: "慶應義塾（センチュリー赤尾コレクション）／Keio Object Hub", imageLicense: "CC BY", keywords: [], related: [], onPlan: true, check: { image: "未確認", text: "未確認" } },
-  { id: "H56", section: "calendar", title: "見立十二時之内 寅浦里沢村田之助・巳弁天小僧尾上菊五郎・未あこや岩井半四郎", artist: "著者：豊原国周 出版者：政田屋平吉", date: "明治7カ年2月改印 1874", material: "大判錦絵三枚続", quantity: "三枚続のうち一図", size: "全体36.3×71.5 絵35.4×71.5", owner: "ボン浮世絵コレクション", hubUrl: "https://objecthub.keio.ac.jp/object/9786", imageCredit: "『見立十二時之内 寅浦里沢村田之助・巳弁天小僧尾上菊五郎・未あこや岩井半四郎』（慶應義塾大学メディアセンターデジタルコレクション画像を改変）", imageFocus: "8% 50%", keywords: [], related: [], onPlan: true, check: { image: "未確認", text: "未確認" } },
+  { id: "H56", section: "calendar", title: "見立十二時之内 寅浦里沢村田之助・巳弁天小僧尾上菊五郎・未あこや岩井半四郎", artist: "著者：豊原国周 出版者：政田屋平吉", date: "明治7カ年2月改印 1874", material: "大判錦絵三枚続", quantity: "三枚続のうち一図", size: "全体36.3×71.5 絵35.4×71.5", owner: "ボン浮世絵コレクション", hubUrl: "https://objecthub.keio.ac.jp/object/9786", imageCredit: "『見立十二時之内 寅浦里沢村田之助・巳弁天小僧尾上菊五郎・未あこや岩井半四郎』（慶應義塾大学メディアセンターデジタルコレクション画像を改変）", keywords: [], related: [], onPlan: true, check: { image: "未確認", text: "未確認" } },
   { id: "H57", section: "life", title: "羊の毛の筆", size: "約30.0×約1.0", owner: "個人蔵", keywords: [], related: [], onPlan: true, check: { image: "未確認", text: "未確認" } },
   { id: "H58", section: "life", title: "羊言印譜+印鑑", artist: "松浦羊言", date: "1934", size: "印譜：19.0×13.0 印鑑：直径2.5 高4.8", owner: "メディア地下2階図書", keywords: [], related: [], onPlan: true, check: { image: "未確認", text: "未確認" } },
   { id: "H59", section: "life", title: "呉氏重訂 本草綱目 巻序･図巻上", date: "順治12(1655)刊", owner: "富士川文庫（古医書コレクション） 信濃町メディア地下閉架書庫", keywords: [], related: [], onPlan: false, check: { image: "未確認", text: "未確認" } },
@@ -109,11 +110,9 @@ export const works: Work[] = [
   { id: "H68", section: "life", title: "Africæ : Accurate tabuia ex officina Nic. Visscher.", artist: "Nicolaes Visscher", date: "アムステルダム 1690", size: "全体46.4×56.0 絵43.0×54.0", owner: "三田5階貴重書室", keywords: [], related: [], onPlan: true, check: { image: "未確認", text: "未確認" } },
 ]
 
-// 画像の候補：data の image → works/作品番号.png（切り抜き・イラスト）→ works/作品番号.jpg（Object Hubの写真）
+// 画像の候補：data の image → works/作品番号.webp（切り抜き済み・透過）→ works/作品番号.png
 export const imageCandidates = (w: Work) =>
-  [w.image, `works/${w.id}.png`, `works/${w.id}.jpg`].filter((v): v is string => !!v)
-// .jpg は四角い写真なので、円形アイコンでは円く切り抜いて表示する
-export const isPhoto = (src: string) => /\.jpe?g$/i.test(src)
+  [w.image, `works/${w.id}.webp`, `works/${w.id}.png`].filter((v): v is string => !!v)
 
 export const workById = (id: string) => works.find((w) => w.id === id.toUpperCase())
 export const sectionOf = (w: Work) => sections.find((s) => s.id === w.section)!

@@ -2,7 +2,7 @@
 # Keio Object Hub から作品画像を取得して works/作品番号.jpg に保存する（GitHub Actions で実行）
 # 対象：src/data.ts で hubUrl がある作品。結果（ライセンス・提供元）は tools/objecthub/report.tsv に記録
 set -u
-mkdir -p works tools/objecthub
+mkdir -p tools/objecthub/originals
 report=tools/objecthub/report.tsv
 printf "id\tobject\timage\tbytes\tlicense\tsource\n" > "$report"
 grep -o 'id: "H[0-9]*"[^}]*hubUrl: "https://objecthub.keio.ac.jp/[a-z/]*object/[0-9]*"' src/data.ts |
@@ -21,8 +21,8 @@ grep -o 'id: "H[0-9]*"[^}]*hubUrl: "https://objecthub.keio.ac.jp/[a-z/]*object/[
     status="none"; bytes=0
     if [ -n "$img" ] && curl -sfL --max-time 120 "$img" -o "$tmp" &&
        file --mime-type -b "$tmp" | grep -q '^image/'; then
-      convert "$tmp" -auto-orient -resize '900x900>' -strip -quality 82 "works/$id.jpg" && status="ok"
-      bytes=$(stat -c %s "works/$id.jpg" 2>/dev/null || echo 0)
+      convert "$tmp" -auto-orient -resize '900x900>' -strip -quality 82 "tools/objecthub/originals/$id.jpg" && status="ok"
+      bytes=$(stat -c %s "tools/objecthub/originals/$id.jpg" 2>/dev/null || echo 0)
     fi
     rm -f "$tmp" "$page"
     printf "%s\t%s\t%s\t%s\t%s\t%s\n" "$id" "$obj" "$status" "$bytes" "$lic" "$src" >> "$report"

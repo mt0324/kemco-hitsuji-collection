@@ -1,14 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
-import {
-  Artwork,
-  Brand,
-  CollectionField,
-  EmptyCollection,
-  Icon,
-  Modal,
-  SectionChip,
-  WorkDescription,
-} from "./components"
+import { Artwork, Brand, CollectionField, EmptyCollection, Modal, Seal, SectionMark, WorkDescription } from "./components"
 import { relatedWorks, sections, workById, works, type Work } from "./data"
 import { STORAGE_KEY, clear, load, parseSaved, save, today } from "./storage"
 import { renderCard } from "./card"
@@ -45,22 +36,21 @@ function cleanUrl() {
   history.replaceState(null, "", url.href)
 }
 
-// Object Hub由来の写真（works/H*.jpg）が表示されているときだけ出典を出す（CC BYの表示義務）
+// Object Hub由来の画像の出典（CC BY / デジタルコレクションの利用条件による表示）
 function ImageCredit({ work }: { work: Work }) {
-  const [shown, setShown] = useState(false)
-  useEffect(() => {
-    const img = new Image()
-    img.onload = () => setShown(true)
-    img.src = `works/${work.id}.jpg`
-  }, [work.id])
-  if (!shown) return null
+  if (!work.imageCredit) return null
   return (
     <p className="image-credit">
-      画像：{work.imageCredit || work.owner}
-      {work.imageLicense && work.imageLicense !== "要確認" ? `（${work.imageLicense}）` : ""}{" "}
-      <a href={work.hubUrl} target="_blank" rel="noreferrer">
-        出典
-      </a>
+      画像：{work.imageCredit}
+      {work.imageLicense && work.imageLicense !== "要確認" ? `（${work.imageLicense}）` : ""}
+      {work.hubUrl && (
+        <>
+          {" "}
+          <a href={work.hubUrl} target="_blank" rel="noreferrer">
+            出典
+          </a>
+        </>
+      )}
     </p>
   )
 }
@@ -220,7 +210,6 @@ export default function App() {
 
   const current = workById(selected) || works[0]
   const collected = ids.map((id) => workById(id)!).filter(Boolean)
-  const collectionCount = `${ids.length}点・お気に入り${favorites.length}点`
   const related = relatedWorks(current)
   const metadata = (
     [
@@ -230,7 +219,7 @@ export default function App() {
       ["員数", current.quantity],
     ] as const
   ).filter(([, v]) => v?.trim())
-  const heroWorks = ["H2", "H14", "H29", "H55"].map((id) => workById(id)!)
+  const heroWorks = ["H5", "H2", "H14", "H55", "H39"].map((id) => workById(id)!)
   const sectionCounts = sections
     .map((s) => ({ ...s, count: collected.filter((w) => w.section === s.id).length }))
     .filter((s) => s.count > 0)
@@ -239,32 +228,22 @@ export default function App() {
     <div className={`app page-${page}`}>
       <header className="site-header">
         <Brand onClick={() => go("landing")} />
-        <button
-          className="icon-button about-link"
-          aria-label="この体験について"
-          onClick={() => setOverlay("about")}
-        >
-          <Icon name="help" size={23} />
+        <span className="header-title">ひつじ展</span>
+        <button className="header-help" onClick={() => setOverlay("about")}>
+          使い方
         </button>
       </header>
 
       {page === "landing" && (
         <main className="landing">
           <section className="hero">
-            <div className="hero-copy">
-              <p className="hero-exhibition">KeMCo 新春展 ひつじ展</p>
-              <h1>
-                <span>出会った作品を、</span>
-                <span className="title-underline">わたしのコレクションに。</span>
-              </h1>
-              <p className="hero-description">
-                展示で出会った作品を、自分だけのコレクションにできます。
-              </p>
-              <button className="primary hero-cta" onClick={begin}>
-                {started ? "コレクションにもどる" : "コレクションをはじめる"}
-                <Icon name="arrow" size={21} />
-              </button>
-            </div>
+            <p className="hero-kicker">KeMCo 新春展 2027</p>
+            <h1 className="hero-title">ひつじ展</h1>
+            <p className="hero-lead">
+              出会った作品を、
+              <br />
+              わたしのコレクションに。
+            </p>
             <div className="hero-visual" aria-hidden="true">
               {heroWorks.map((w, i) => (
                 <div key={w.id} className={`hero-object hero-object-${i + 1}`}>
@@ -272,26 +251,41 @@ export default function App() {
                 </div>
               ))}
             </div>
+            <button className="primary hero-cta" onClick={begin}>
+              <span>{started ? "コレクションにもどる" : "コレクションをはじめる"}</span>
+              <span aria-hidden="true">→</span>
+            </button>
           </section>
           <ol className="how-section" aria-label="体験の流れ">
-            <li className="step">
+            <li>
+              <span className="how-no">1</span>
               <strong>かざす</strong>
-              <span>作品のタグにスマートフォンをかざす。</span>
+              <span>気になる作品のNFCタグにスマートフォンをかざす</span>
             </li>
-            <li className="step">
+            <li>
+              <span className="how-no">2</span>
               <strong>あつめる</strong>
-              <span>ヒントを見て、作品をコレクションに入れる。</span>
+              <span>問いを読んで、作品をコレクションに入れる</span>
             </li>
-            <li className="step">
+            <li>
+              <span className="how-no">3</span>
               <strong>持ち帰る</strong>
-              <span>コレクションを画像やURLで残す。</span>
+              <span>集めた作品を画像やURLで残す</span>
             </li>
           </ol>
-          {DEV && (
-            <div className="prototype-strip">
-              <p>検証用：「作品を読み込む」でNFC体験を試せます。</p>
-            </div>
-          )}
+          <section className="section-index" aria-label="展示のセクション">
+            <h2>6つのセクション</h2>
+            <ul>
+              {sections.map((s) => (
+                <li key={s.id} style={{ ["--sec" as string]: s.color }}>
+                  <i aria-hidden="true" />
+                  <span className="section-no">{s.no}</span>
+                  {s.name}
+                </li>
+              ))}
+            </ul>
+          </section>
+          {DEV && <p className="dev-note">検証モード：コレクション画面の「作品を読み込む」でNFCを試せます</p>}
         </main>
       )}
 
@@ -301,28 +295,18 @@ export default function App() {
           aria-hidden={page !== "collection"}
         >
           <div className="page-heading">
-            <h1>
-              わたしのコレクション
-              <span className="count-label">{ids.length}点</span>
-            </h1>
-            <div className="view-toggle" aria-label="表示方法">
-              <button
-                className={view === "pile" ? "active" : ""}
-                aria-label="積み重ね表示"
-                aria-pressed={view === "pile"}
-                onClick={() => setView("pile")}
-              >
-                <Icon name="pile" />
-              </button>
-              <button
-                className={view === "grid" ? "active" : ""}
-                aria-label="一覧表示"
-                aria-pressed={view === "grid"}
-                onClick={() => setView("grid")}
-              >
-                <Icon name="grid" />
-              </button>
-            </div>
+            <h1>わたしのコレクション</h1>
+            <p className="count">
+              <span className="count-num">{ids.length}</span>点
+            </p>
+          </div>
+          <div className="view-toggle" role="group" aria-label="表示方法">
+            <button className={view === "pile" ? "active" : ""} aria-pressed={view === "pile"} onClick={() => setView("pile")}>
+              積む
+            </button>
+            <button className={view === "grid" ? "active" : ""} aria-pressed={view === "grid"} onClick={() => setView("grid")}>
+              並べる
+            </button>
           </div>
           <div className="collection-canvas">
             <div className={view === "pile" ? "" : "field-hidden"}>
@@ -340,21 +324,21 @@ export default function App() {
               <div className="organized-collection">
                 {ids.length ? (
                   collected.map((w) => (
-                    <div
-                      key={w.id}
-                      className={`organized-work ${favorites.includes(w.id) ? "favorite-card" : ""}`}
-                    >
-                      <button onClick={() => openWork(w.id)}>
-                        <Artwork work={w} />
-                        <span>{w.title}</span>
+                    <div key={w.id} className={`organized-work ${favorites.includes(w.id) ? "favorite-card" : ""}`}>
+                      <button className="organized-main" onClick={() => openWork(w.id)}>
+                        <span className="organized-image">
+                          <Artwork work={w} />
+                        </span>
+                        <span className="organized-id">{w.id}</span>
+                        <span className="organized-title">{w.title}</span>
                       </button>
                       <button
-                        className="mini-star"
+                        className="mini-fav"
                         aria-label={`${w.title}のお気に入りを切り替え`}
                         aria-pressed={favorites.includes(w.id)}
                         onClick={() => favorite(w.id)}
                       >
-                        <Icon name="star" size={17} />
+                        {favorites.includes(w.id) ? <Seal size={20} /> : <span className="seal-empty">好</span>}
                       </button>
                     </div>
                   ))
@@ -363,22 +347,21 @@ export default function App() {
                 )}
               </div>
             )}
-            {ids.length > 0 && ids.length < 3 && (
-              <p className="canvas-instructions">タップで詳細／長押しでお気に入り</p>
-            )}
           </div>
+          {ids.length > 0 && ids.length < 3 && view === "pile" && (
+            <p className="canvas-instructions">タップで詳細　長押しでお気に入り</p>
+          )}
           <div className="scan-action">
             {DEV ? (
               <>
                 <button className="primary" onClick={() => setOverlay("scan")}>
-                  <Icon name="scan" size={20} />
-                  作品を読み込む
-                  <Icon name="arrow" size={18} />
+                  <span>作品を読み込む</span>
+                  <span aria-hidden="true">→</span>
                 </button>
                 <span>検証用：NFCタグの読み取りをシミュレーション</span>
               </>
             ) : (
-              ids.length > 0 && <span>作品のタグにかざすと、コレクションに加わります</span>
+              ids.length > 0 && <span>作品のタグにかざすと、ここに加わります</span>
             )}
           </div>
         </main>
@@ -386,15 +369,11 @@ export default function App() {
 
       {page === "favorites" && (
         <main className="content-page favorites-page">
-          <button className="back-link" onClick={() => go("collection")}>
-            <Icon name="back" size={17} />
-            コレクションにもどる
-          </button>
           <div className="page-heading">
-            <h1>
-              お気に入り
-              <span className="count-label">{favorites.length}点</span>
-            </h1>
+            <h1>お気に入り</h1>
+            <p className="count">
+              <span className="count-num">{favorites.length}</span>点
+            </p>
           </div>
           {favorites.length ? (
             <div className="favorite-grid">
@@ -403,26 +382,27 @@ export default function App() {
                 return (
                   <article className="work-card" key={id}>
                     <button className="work-card-main" onClick={() => openWork(id)}>
-                      <div className="work-card-image">
+                      <span className="work-card-image">
                         <Artwork work={w} />
-                      </div>
-                      <h2>{w.title}</h2>
-                      <SectionChip work={w} />
+                        <Seal size={24} className="card-seal" />
+                      </span>
+                      <span className="work-card-id">{w.id}</span>
+                      <span className="work-card-title">{w.title}</span>
                     </button>
-                    <button
-                      className="favorite-remove"
-                      onClick={() => favorite(id)}
-                      aria-label={`${w.title}のお気に入りを解除`}
-                    >
-                      <Icon name="star" size={18} />
-                      お気に入りを解除
+                    <button className="text-button" onClick={() => favorite(id)} aria-label={`${w.title}のお気に入りを解除`}>
+                      解除
                     </button>
                   </article>
                 )
               })}
             </div>
           ) : (
-            <p className="empty-state">作品を長押しするとお気に入りに追加できます</p>
+            <p className="empty-state">
+              コレクションの作品を長押しすると、
+              <br />
+              <Seal size={18} className="inline-seal" />
+              の印がついてここに入ります
+            </p>
           )}
         </main>
       )}
@@ -430,16 +410,18 @@ export default function App() {
       {page === "detail" && (
         <main className="detail-page content-page">
           <button className="back-link" onClick={() => go(returnTo)}>
-            <Icon name="back" size={17} />
-            {returnTo === "favorites" ? "お気に入り" : returnTo === "summary" ? "まとめ" : "コレクション"}
-            にもどる
+            ← {returnTo === "favorites" ? "お気に入り" : returnTo === "summary" ? "まとめ" : "コレクション"}
           </button>
           <div className="detail-layout">
             <div className="detail-art-panel">
               <Artwork work={current} />
+              {favorites.includes(current.id) && <Seal size={34} className="detail-seal" />}
             </div>
             <div className="detail-info">
-              <SectionChip work={current} />
+              <div className="detail-meta-top">
+                <span className="work-id">{current.id}</span>
+                <SectionMark work={current} />
+              </div>
               <h1>{current.title}</h1>
               {current.titleEn && <p className="title-en">{current.titleEn}</p>}
               {metadata.length > 0 && (
@@ -460,17 +442,17 @@ export default function App() {
                   onClick={() => favorite(current.id)}
                   aria-pressed={favorites.includes(current.id)}
                 >
-                  <Icon name="star" />
-                  {favorites.includes(current.id) ? "お気に入りを解除" : "お気に入りに追加"}
+                  {favorites.includes(current.id) ? <Seal size={22} /> : <span className="seal-empty">好</span>}
+                  {favorites.includes(current.id) ? "お気に入り（タップで解除）" : "お気に入りに追加"}
                 </button>
               )}
               <WorkDescription key={current.id} text={current.description} />
-              {current.hubUrl && <ImageCredit work={current} />}
               {current.hubUrl && (
                 <a className="hub-link" href={current.hubUrl} target="_blank" rel="noreferrer">
-                  Keio Object Hubで見る <span aria-hidden="true">↗</span>
+                  Keio Object Hubで見る ↗
                 </a>
               )}
+              <ImageCredit work={current} />
             </div>
           </div>
           {related.length > 0 && (
@@ -479,17 +461,11 @@ export default function App() {
               <div className="related-grid">
                 {related.map(({ work, common }) => (
                   <button className="related-card" key={work.id} onClick={() => openWork(work.id)}>
-                    <div className="related-image">
+                    <span className="related-image">
                       <Artwork work={work} />
-                    </div>
-                    {common[0] ? (
-                      <span className="relation-tag">
-                        <Icon name="link" size={13} />「{common[0]}」でつながる
-                      </span>
-                    ) : (
-                      <SectionChip work={work} />
-                    )}
-                    <h3>{work.title}</h3>
+                    </span>
+                    {common[0] ? <span className="relation-tag">「{common[0]}」でつながる</span> : <SectionMark work={work} />}
+                    <span className="related-title">{work.title}</span>
                   </button>
                 ))}
               </div>
@@ -501,17 +477,21 @@ export default function App() {
       {page === "summary" && (
         <main className="summary-page content-page">
           <button className="back-link" onClick={begin}>
-            <Icon name="back" size={17} />
-            {sharedView ? "自分のコレクションへ" : "鑑賞をつづける"}
+            ← {sharedView ? "自分のコレクションへ" : "鑑賞をつづける"}
           </button>
-          <div className="summary-heading">
-            <h1>今日のコレクション</h1>
-            <p>{collectionCount}</p>
-          </div>
           <section className="souvenir-card">
-            <div className="souvenir-meta">
-              <span>KeMCo 新春展 ひつじ展</span>
-              <time dateTime={visitDate.replace(/\./g, "-")}>{visitDate}</time>
+            <div className="souvenir-head">
+              <div>
+                <p className="souvenir-kicker">KeMCo 新春展 2027</p>
+                <h1>ひつじ展で出会った作品</h1>
+              </div>
+              <div className="souvenir-meta">
+                <time dateTime={visitDate.replace(/\./g, "-")}>{visitDate}</time>
+                <span>
+                  <b>{ids.length}</b>点　<Seal size={15} className="inline-seal" />
+                  <b>{favorites.length}</b>点
+                </span>
+              </div>
             </div>
             {sectionCounts.length > 0 && (
               <div className="section-bar" aria-label="セクションごとの点数">
@@ -523,7 +503,8 @@ export default function App() {
                 <ul>
                   {sectionCounts.map((s) => (
                     <li key={s.id} style={{ ["--sec" as string]: s.color }}>
-                      {s.name} {s.count}
+                      <i aria-hidden="true" />
+                      {s.name} <b>{s.count}</b>
                     </li>
                   ))}
                 </ul>
@@ -537,29 +518,27 @@ export default function App() {
                   aria-label={`${w.title}${favorites.includes(w.id) ? "・お気に入り" : ""}`}
                   onClick={() => openWork(w.id)}
                 >
-                  <Artwork work={w} />
-                  <span>{w.title}</span>
+                  <span className="souvenir-image">
+                    <Artwork work={w} />
+                    {favorites.includes(w.id) && <Seal size={18} className="card-seal" />}
+                  </span>
+                  <span className="souvenir-title">{w.title}</span>
                 </button>
               ))}
             </div>
           </section>
           <div className="summary-actions">
             <button className="primary" onClick={saveImage} disabled={saving || !ids.length}>
-              <Icon name="download" size={18} />
-              {saving ? "画像を作成中…" : "カードを画像で保存"}
+              <span>{saving ? "画像を作成中…" : "画像で保存"}</span>
+              <span aria-hidden="true">↓</span>
             </button>
             <button className="secondary" onClick={share} disabled={!ids.length}>
-              <Icon name="share" size={18} />
-              コレクションを共有
+              <span>URLで共有</span>
+              <span aria-hidden="true">↗</span>
             </button>
           </div>
-          <a
-            className="explore-link"
-            href="https://objecthub.keio.ac.jp/ja"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Keio Object Hubでほかの資料を探す <span aria-hidden="true">↗</span>
+          <a className="explore-link" href="https://objecthub.keio.ac.jp/ja" target="_blank" rel="noreferrer">
+            Keio Object Hubでほかの資料を探す ↗
           </a>
           {!sharedView && (
             <button className="reset-link" onClick={() => setOverlay("reset")}>
@@ -572,45 +551,36 @@ export default function App() {
       {started && !sharedView && page !== "landing" && page !== "summary" && (
         <nav className="bottom-nav" aria-label="メインメニュー">
           <button className={page === "collection" ? "active" : ""} onClick={() => go("collection")}>
-            <Icon name="grid" size={19} />
-            <span>コレクション</span>
+            コレクション
+            <small>{ids.length}</small>
           </button>
           <button className={page === "favorites" ? "active" : ""} onClick={() => go("favorites")}>
-            <Icon name="star" size={19} />
-            <span>
-              お気に入り
-              {favorites.length > 0 && <small>{favorites.length}</small>}
-            </span>
+            お気に入り
+            <small>{favorites.length}</small>
           </button>
-          <span className="nav-divider" />
-          <button onClick={() => setOverlay("end")}>
-            <Icon name="end" size={19} />
-            <span>鑑賞を終了する</span>
+          <button className="nav-end" onClick={() => setOverlay("end")}>
+            鑑賞を終える
           </button>
         </nav>
       )}
       {(page === "landing" || page === "summary") && (
-        <footer className="site-footer">慶應義塾ミュージアム・コモンズ</footer>
+        <footer className="site-footer">慶應義塾ミュージアム・コモンズ（KeMCo）</footer>
       )}
 
       {overlay === "about" && (
-        <Modal close={() => setOverlay(null)} label="この体験について">
-          <h2>この体験について</h2>
-          <div className="about-instructions">
-            <h3>NFCタグの読み取り方</h3>
-            <p>
-              スマートフォンの画面をオンにして、端末の上部か背面を作品のタグに近づけます。表示された通知をタップしてください。
-            </p>
-            <p>記録はこの端末のブラウザーに保存されます。</p>
-          </div>
-          {DEV && (
-            <div className="prototype-notice">
-              <p>検証モード：「作品を読み込む」でNFC読み取りをシミュレーションできます。</p>
-            </div>
-          )}
+        <Modal close={() => setOverlay(null)} label="使い方">
+          <h2>使い方</h2>
+          <dl className="about-list">
+            <dt>作品を集める</dt>
+            <dd>スマートフォンの画面をオンにして、端末の上部か背面を作品のNFCタグに近づけます。表示された通知をタップしてください。</dd>
+            <dt>お気に入り</dt>
+            <dd>コレクションの作品を長押しすると、朱の印がつきます。</dd>
+            <dt>記録</dt>
+            <dd>記録はこの端末のブラウザーに保存されます。</dd>
+          </dl>
+          {DEV && <p className="dev-note">検証モード：「作品を読み込む」でNFC読み取りをシミュレーションできます。</p>}
           <button className="primary full-width" onClick={() => setOverlay(null)}>
-            体験にもどる
-            <Icon name="arrow" size={18} />
+            <span>閉じる</span>
           </button>
         </Modal>
       )}
@@ -619,7 +589,11 @@ export default function App() {
           <h2>読み込む作品を選ぶ</h2>
           {sections.map((s) => (
             <section key={s.id} className="scan-section">
-              <h3 style={{ ["--sec" as string]: s.color }}>{s.name}</h3>
+              <h3 style={{ ["--sec" as string]: s.color }}>
+                <i aria-hidden="true" />
+                <span className="section-no">{s.no}</span>
+                {s.name}
+              </h3>
               <div className="scan-grid">
                 {works
                   .filter((w) => w.section === s.id)
@@ -633,17 +607,12 @@ export default function App() {
                       }}
                       className={ids.includes(w.id) ? "already-collected" : ""}
                     >
-                      <div>
+                      <span className="scan-image">
                         <Artwork work={w} />
-                        {ids.includes(w.id) && (
-                          <span className="collected-check">
-                            <Icon name="check" size={13} />
-                            収集済み
-                          </span>
-                        )}
-                      </div>
-                      <span>
-                        {w.id} {w.title}
+                      </span>
+                      <span className="scan-label">
+                        <b>{w.id}</b>
+                        {ids.includes(w.id) ? " 収集済み" : ""}
                       </span>
                     </button>
                   ))}
@@ -653,47 +622,48 @@ export default function App() {
         </Modal>
       )}
       {hint && (
-        <Modal close={collect} label="作品を楽しむヒント" className="hint-modal">
-          <div className="hint-work">
+        <Modal close={collect} label="作品との出会い" className="hint-modal">
+          <div className="hint-image">
             <Artwork work={hint} />
-            <div>
-              <SectionChip work={hint} />
-              <h2>{hint.title}</h2>
-            </div>
           </div>
+          <div className="detail-meta-top">
+            <span className="work-id">{hint.id}</span>
+            <SectionMark work={hint} />
+          </div>
+          <h2 className="hint-title">{hint.title}</h2>
           {hint.hint?.trim() && <p className="hint-text">{hint.hint}</p>}
           <button className="primary full-width" onClick={collect}>
-            コレクションに入れる
-            <Icon name="down" size={18} />
+            <span>コレクションに入れる</span>
+            <span aria-hidden="true">↓</span>
           </button>
         </Modal>
       )}
       {overlay === "end" && (
-        <Modal close={() => setOverlay(null)} label="鑑賞を終了しますか？" showClose={false}>
-          <h2>鑑賞を終了しますか？</h2>
-          <p className="modal-description">{collectionCount}</p>
+        <Modal close={() => setOverlay(null)} label="鑑賞を終えますか？" showClose={false}>
+          <h2>鑑賞を終えますか？</h2>
+          <p className="modal-description">
+            {ids.length}点・お気に入り{favorites.length}点
+          </p>
           {ids.length > 0 && (
             <button className="primary full-width" onClick={() => go("summary")}>
-              まとめを見る
-              <Icon name="arrow" size={18} />
+              <span>まとめを見る</span>
+              <span aria-hidden="true">→</span>
             </button>
           )}
-          <button className="end-cancel" onClick={() => setOverlay(null)}>
-            鑑賞をつづける
+          <button className="secondary full-width" onClick={() => setOverlay(null)}>
+            <span>鑑賞をつづける</span>
           </button>
         </Modal>
       )}
       {overlay === "reset" && (
         <Modal close={() => setOverlay(null)} label="記録をリセット" showClose={false}>
           <h2>記録をリセットしますか？</h2>
-          <p className="modal-description">
-            集めた作品とお気に入りがすべて消えます。元に戻すことはできません。
-          </p>
-          <button className="primary full-width" onClick={reset}>
-            リセットする
+          <p className="modal-description">集めた作品とお気に入りがすべて消えます。元に戻せません。</p>
+          <button className="primary danger full-width" onClick={reset}>
+            <span>リセットする</span>
           </button>
-          <button className="end-cancel" onClick={() => setOverlay(null)}>
-            キャンセル
+          <button className="secondary full-width" onClick={() => setOverlay(null)}>
+            <span>キャンセル</span>
           </button>
         </Modal>
       )}
@@ -709,13 +679,12 @@ export default function App() {
             onFocus={(e) => e.target.select()}
           />
           <button className="primary full-width" onClick={() => setShareFallback("")}>
-            閉じる
+            <span>閉じる</span>
           </button>
         </Modal>
       )}
       {toast && (
         <div role="status" className="toast">
-          <Icon name="check" size={17} />
           {toast}
         </div>
       )}
