@@ -84,6 +84,7 @@ export default function App() {
   const [saving, setSaving] = useState(false)
   const [shareFallback, setShareFallback] = useState("")
   const [tagError, setTagError] = useState("")
+  const [cardUrl, setCardUrl] = useState("")
 
   // 保存（共有URLを見ているときは保存しない）
   useEffect(() => {
@@ -119,6 +120,19 @@ export default function App() {
     setHint(work)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // まとめ画面を開いたら、保存用の画像をつくって見本として表示する
+  useEffect(() => {
+    if (page !== "summary" || !ids.length) return
+    let alive = true
+    setCardUrl("")
+    renderCard(ids, favorites, visitDate)
+      .then((url) => alive && setCardUrl(url))
+      .catch(() => null)
+    return () => {
+      alive = false
+    }
+  }, [page, ids, favorites, visitDate])
 
   useEffect(() => {
     if (!toast) return
@@ -197,7 +211,7 @@ export default function App() {
   const saveImage = async () => {
     setSaving(true)
     try {
-      const url = await renderCard(ids, favorites, visitDate)
+      const url = cardUrl || (await renderCard(ids, favorites, visitDate))
       const link = document.createElement("a")
       link.href = url
       link.download = "KeMCo-hitsuji-collection.png"
@@ -498,6 +512,11 @@ export default function App() {
           <button className="back-link" onClick={begin}>
             ← {sharedView ? "自分のコレクションへ" : "鑑賞をつづける"}
           </button>
+          {ids.length > 0 && (
+            <figure className="card-preview">
+              {cardUrl ? <img src={cardUrl} alt="保存される画像の見本" /> : <span>画像をつくっています…</span>}
+            </figure>
+          )}
           <section className="souvenir-card">
             <div className="souvenir-head">
               <div>

@@ -175,6 +175,8 @@ a { color: inherit; }
 
 /* ---- まとめ --------------------------------------------------------------- */
 .summary-page { max-width: 760px; padding-bottom: 40px; }
+.card-preview { margin: 0 0 16px; aspect-ratio: 1080 / 1350; background: var(--panel); display: grid; place-items: center; font-family: var(--jp); font-size: 13px; }
+.card-preview img { width: 100%; height: 100%; display: block; box-shadow: 0 0 0 3px var(--ink); }
 .souvenir-card { border: 3px solid var(--ink); padding: 16px 14px 18px; }
 .souvenir-head { display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; border-bottom: 2px solid var(--ink); }
 .souvenir-kicker { font-family: 'Archivo', var(--jp); font-weight: 700; font-size: 12px; }
