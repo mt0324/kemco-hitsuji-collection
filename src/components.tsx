@@ -264,9 +264,17 @@ export function CollectionField({
       const dt = previous ? Math.min((time - previous) / 16.67, 2) : 1
       previous = time
       const unit = unitFor(width, height, ids.length)
+      // 最初の描画（起動時の復元）のときだけ、棚に並べるように下から詰めて置く
+      const fresh = Object.keys(bodies.current).length === 0
       let shelfX = 0,
         shelfY = height,
         shelfH = 0
+      // 指定した横幅の範囲で、いちばん上にある作品の上端
+      const topAt = (x0: number, x1: number) =>
+        Object.values(bodies.current).reduce(
+          (top, o) => (o.x + o.w / 2 > x0 && o.x - o.w / 2 < x1 ? Math.min(top, o.y - o.h / 2) : top),
+          height,
+        )
       ids.forEach((id) => {
         const a = clampAspect(ratio.current[id] ?? aspectOf(id) ?? TAG_ASPECT)
         const k = favRef.current.includes(id) ? 1.18 : 1
@@ -275,9 +283,8 @@ export function CollectionField({
         let b = bodies.current[id]
         if (!b) {
           const h = hash(id)
-          const stacked = reduced || settled.includes(id)
-          if (stacked) {
-            // 棚に並べるように下から詰めて置く
+          const x = tw / 2 + (h % Math.max(1, Math.round(width - tw)))
+          if (fresh && (reduced || settled.includes(id))) {
             if (shelfX + tw > width) {
               shelfX = 0
               shelfY -= shelfH
@@ -286,16 +293,11 @@ export function CollectionField({
             b = { x: shelfX + tw / 2, y: shelfY - th / 2, vx: 0, vy: 0, w: tw, h: th, tilt: 0 }
             shelfX += tw
             shelfH = Math.max(shelfH, th)
+          } else if (reduced) {
+            // 動きを減らす設定：落とさずに、山のいちばん上に置く
+            b = { x, y: topAt(x - tw / 2, x + tw / 2) - th / 2, vx: 0, vy: 0, w: tw, h: th, tilt: 0 }
           } else {
-            b = {
-              x: tw / 2 + (h % Math.max(1, Math.round(width - tw))),
-              y: -th,
-              vx: (h % 2 ? 1 : -1) * 0.8,
-              vy: 0,
-              w: tw,
-              h: th,
-              tilt: 0,
-            }
+            b = { x, y: -th, vx: (h % 2 ? 1 : -1) * 0.8, vy: 0, w: tw, h: th, tilt: 0 }
           }
           b.tilt = (((h % 9) - 4) * 1.4 * Math.PI) / 180
           bodies.current[id] = b
@@ -333,14 +335,17 @@ export function CollectionField({
                 bottom = top === a ? b : a
               top.y -= oy * 0.75
               bottom.y += oy * 0.25
-              const rel = top.vy - bottom.vy
-              if (rel > 0) {
-                top.vy = bottom.vy + 0
-                top.vx *= 0.82 // 上に載ったら摩擦で止まる
-              }
-              // 端に少しだけ載っているものは転がり落ちる
+              if (top.vy > bottom.vy) top.vy = bottom.vy
+              // 重心が下の作品の上に載っていれば静止、はみ出していれば横へすべり落ちる
               const off = top.x - bottom.x
-              if (Math.abs(off) > bottom.w * 0.32) top.vx += Math.sign(off) * 0.12
+              if (Math.abs(off) <= bottom.w / 2) {
+                top.vx *= 0.8
+              } else {
+                const dir = Math.sign(off) || 1
+                const atWall = dir > 0 ? top.x + top.w / 2 >= width - 0.5 : top.x - top.w / 2 <= 0.5
+                // 壁に当たって落ちられないときは、内側へ戻して載せる
+                top.vx = (atWall ? -dir : dir) * 1.4
+              }
             } else {
               const left = a.x < b.x ? a : b,
                 right = left === a ? b : a
