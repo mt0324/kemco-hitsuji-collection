@@ -106,6 +106,9 @@ export const works: Work[] = [
   { id: "H68", section: "life", title: "Africæ : Accurate tabuia ex officina Nic. Visscher.", artist: "Nicolaes Visscher", date: "アムステルダム 1690", size: "全体46.4×56.0 絵43.0×54.0", owner: "三田5階貴重書室", keywords: [], related: [], onPlan: true, check: { image: "未確認", text: "未確認" } },
 ]
 
+// 画像の場所：data の image があればそれ、なければ works/作品番号.png（例 works/H12.png）
+export const imageOf = (w: Work) => w.image || `works/${w.id}.png`
+
 export const workById = (id: string) => works.find((w) => w.id === id.toUpperCase())
 export const sectionOf = (w: Work) => sections.find((s) => s.id === w.section)!
 

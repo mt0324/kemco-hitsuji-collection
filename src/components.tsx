@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from "react"
-import { sectionOf, shortLabel, workById, type Work } from "./data"
+import { imageOf, sectionOf, shortLabel, workById, type Work } from "./data"
 
 const ICONS: Record<string, ReactNode> = {
   arrow: <path d="M4 12h15m-6-6 6 6-6 6" />,
@@ -77,10 +77,12 @@ export function Icon({ name, size = 20, ...props }: { name: string; size?: numbe
   )
 }
 
-// 作品画像。image が未設定、または読み込みに失敗したらセクション色の円で代替
+// 作品画像（works/H12.png など）。画像がない・読み込めないときはセクション色の円で代替
+const missing = new Set<string>()
 export function Artwork({ work, className = "", style }: { work: Work; className?: string; style?: CSSProperties }) {
-  const [failed, setFailed] = useState(false)
-  if (!work.image || failed)
+  const src = imageOf(work)
+  const [failed, setFailed] = useState(missing.has(src))
+  if (failed)
     return (
       <div
         className={`artwork art-fallback ${className}`}
@@ -93,12 +95,15 @@ export function Artwork({ work, className = "", style }: { work: Work; className
     )
   return (
     <img
-      src={work.image}
+      src={src}
       alt={work.title}
       className={`artwork ${className}`}
       style={style}
       draggable={false}
-      onError={() => setFailed(true)}
+      onError={() => {
+        missing.add(src)
+        setFailed(true)
+      }}
     />
   )
 }

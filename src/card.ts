@@ -1,4 +1,4 @@
-import { sectionOf, sections, shortLabel, workById, type Work } from "./data"
+import { imageOf, sectionOf, sections, shortLabel, workById, type Work } from "./data"
 
 const W = 1080,
   H = 1440,
@@ -124,9 +124,9 @@ export async function renderCard(ids: string[], favorites: string[], date: strin
         ctx.lineWidth = 1
       }
       let drawn = false
-      if (w.image) {
+      {
         try {
-          const img = await loadImage(w.image)
+          const img = await loadImage(imageOf(w))
           const s = Math.min((box * 0.86) / img.width, (box * 0.86) / img.height)
           ctx.drawImage(img, cx - (img.width * s) / 2, cy - (img.height * s) / 2, img.width * s, img.height * s)
           drawn = true

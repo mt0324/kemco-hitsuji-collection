@@ -11,7 +11,7 @@ KeMCo新春展「ひつじ展」で、NFCタグから作品を集めて持ち帰
 - `index.html` 公開ページ（`assets/` のビルド結果を読み込む）
 - `src/data.ts` 作品データ（ひつじリスト 2026-11-26版から作成）。image / hint / description / keywords / related は未入力
 - `src/App.tsx` 画面と状態管理 / `src/components.tsx` 落下演出ほか / `src/card.ts` 保存用PNG / `src/storage.ts` 端末への保存
-- `works/` 作品画像。data.ts の image に `works/H12.png` と書く（先頭に / を付けない。背景透過PNG推奨）
+- `works/` 作品画像。`works/H12.png` のように作品番号のファイル名で置くだけで表示される（data.ts の変更は不要。背景透過PNG・正方形・500px程度・200KB以下推奨）。画像がない作品はセクション色の円で表示
 - `assets/` ビルド結果（自動生成。直接編集しない）
 
 ## 開発
